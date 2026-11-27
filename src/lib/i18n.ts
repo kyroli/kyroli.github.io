@@ -26,7 +26,6 @@ const MESSAGES_EN = {
     TIP_DELETE_SITE: 'Delete Shortcut',
     NEW_GROUP: 'New Group',
     NEW_SITE: 'Add Site',
-    GIT_COMMIT_MSG: 'update profile via Kilonova',
     TIP_SWITCH_ENGINE: 'Switch Search Engine',
     SEARCH: 'Search',
     STATUS_OFFLINE: 'Offline Mode',
@@ -134,7 +133,6 @@ const MESSAGES_ZH = {
     TIP_DELETE_SITE: '删除快捷方式',
     NEW_GROUP: '新建分组',
     NEW_SITE: '添加网站',
-    GIT_COMMIT_MSG: 'update profile via Kilonova',
     TIP_SWITCH_ENGINE: '切换搜索引擎',
     SEARCH: '搜索',
     STATUS_OFFLINE: '离线模式',
@@ -217,7 +215,6 @@ const MESSAGES_ZH = {
   }
 } as const satisfies typeof MESSAGES_EN;
 
-export const MESSAGES =
-  typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('zh')
-    ? MESSAGES_ZH
-    : MESSAGES_EN;
+export const IS_ZH = navigator.language.toLowerCase().startsWith('zh');
+
+export const MESSAGES = IS_ZH ? MESSAGES_ZH : MESSAGES_EN;

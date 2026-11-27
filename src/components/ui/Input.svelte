@@ -5,7 +5,6 @@ import { ANIMATION_SPEED } from '$lib/constants';
 
 type Props = {
   value?: string;
-  ref?: HTMLInputElement | null;
   label?: string;
   error?: string;
   class?: ClassValue;
@@ -15,7 +14,6 @@ const uid = $props.id();
 
 let {
   value = $bindable(''),
-  ref = $bindable<HTMLInputElement | null>(null),
   label,
   error,
   class: className,
@@ -47,13 +45,12 @@ const errorClass = 'text-[10px] font-bold text-danger ml-1';
   <input
     {id}
     {type}
-    bind:this={ref}
     bind:value
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? errorId : undefined}
     class={inputClass}
     {...rest}
-  />
+  >
 
   {#if error}
     <span id={errorId} in:fade={{ duration: ANIMATION_SPEED.FADE_FAST }} class={errorClass}>

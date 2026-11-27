@@ -1,5 +1,6 @@
-import { MESSAGES } from '../i18n';
 import type { GithubConfig, NavData, RemoteFile } from '../types';
+
+const COMMIT_MSG = 'update profile via Kilonova';
 
 export const GITHUB_ERRORS = {
   TOKEN_INVALID: 'TOKEN_INVALID',
@@ -62,7 +63,7 @@ export class GithubClient {
     const base64Content = new TextEncoder().encode(jsonStr).toBase64();
 
     const body = {
-      message: MESSAGES.UI.GIT_COMMIT_MSG,
+      message: COMMIT_MSG,
       content: base64Content,
       sha
     };

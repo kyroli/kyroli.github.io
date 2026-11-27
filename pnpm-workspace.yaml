@@ -1,2 +1,6 @@
 allowBuilds:
   "@biomejs/biome": true
+minimumReleaseAgeExclude:
+  - "@types/node@26.6.11"
+  - svelte@5.59.2
+  - vite@8.4.0

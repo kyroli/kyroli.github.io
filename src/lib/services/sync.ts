@@ -10,7 +10,7 @@ import type { RemoteFile } from '../types';
 class SyncService {
   #abortController: AbortController | null = null;
 
-  private get client() {
+  get #client() {
     return new GithubClient(dataState.config);
   }
 
@@ -40,7 +40,7 @@ class SyncService {
     dataState.updateSyncState('checking');
 
     try {
-      const remote = await this.client.getFile('profile.json', signal);
+      const remote = await this.#client.getFile('profile.json', signal);
 
       if (!remote) {
         dataState.updateSyncState('success');
@@ -67,7 +67,7 @@ class SyncService {
     } catch (e: unknown) {
       if (this.#isAborted(e)) return;
       console.error('Init sync failed:', e);
-      dataState.updateSyncState('error', this.formatError(e));
+      dataState.updateSyncState('error', this.#formatError(e));
     }
   }
 
@@ -81,7 +81,7 @@ class SyncService {
     dataState.updateSyncState('syncing');
 
     try {
-      const { sha } = await this.client.updateFile(
+      const { sha } = await this.#client.updateFile(
         'profile.json',
         { groups: dataState.groups },
         dataState.lastSha || undefined,
@@ -96,7 +96,7 @@ class SyncService {
       if (e instanceof Error && e.message === GITHUB_ERRORS.CONFLICT) {
         await this.init();
       } else {
-        dataState.updateSyncState('error', this.formatError(e));
+        dataState.updateSyncState('error', this.#formatError(e));
         throw e;
       }
     }
@@ -109,10 +109,10 @@ class SyncService {
     const signal = this.#nextSignal();
     dataState.updateSyncState('syncing');
     try {
-      const remote = await this.client.getFile('profile.json', signal);
+      const remote = await this.#client.getFile('profile.json', signal);
       const baseSha = remote ? remote.sha : undefined;
 
-      const { sha } = await this.client.updateFile(
+      const { sha } = await this.#client.updateFile(
         'profile.json',
         { groups: dataState.groups },
         baseSha,
@@ -122,7 +122,7 @@ class SyncService {
       dataState.markSynced(sha);
     } catch (e: unknown) {
       if (this.#isAborted(e)) return;
-      dataState.updateSyncState('error', this.formatError(e));
+      dataState.updateSyncState('error', this.#formatError(e));
       throw e;
     }
   }
@@ -135,14 +135,14 @@ class SyncService {
     dataState.updateSyncState('syncing');
     let remote: RemoteFile | null;
     try {
-      remote = await this.client.getFile('profile.json', signal);
+      remote = await this.#client.getFile('profile.json', signal);
       if (remote) {
         dataState.replaceData(GithubClient.parseContent(remote.content), remote.sha);
         return;
       }
     } catch (e: unknown) {
       if (this.#isAborted(e)) return;
-      dataState.updateSyncState('error', this.formatError(e));
+      dataState.updateSyncState('error', this.#formatError(e));
       throw e;
     }
     dataState.updateSyncState('idle');
@@ -164,7 +164,7 @@ class SyncService {
     await this.init();
   }
 
-  private formatError(e: unknown): string {
+  #formatError(e: unknown): string {
     if (e instanceof Error) {
       if (e.message === GITHUB_ERRORS.TOKEN_INVALID) return MESSAGES.ERRORS.TOKEN_INVALID;
       if (e.message === GITHUB_ERRORS.NOT_FOUND) return MESSAGES.ERRORS.REPO_NOT_FOUND;

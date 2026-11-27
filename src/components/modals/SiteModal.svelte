@@ -71,10 +71,22 @@ const errorBannerClass =
 
 <Modal {onClose} title={modalTitle}>
   {#if error}
-    <div role="alert" transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }} class={errorBannerClass}>{error}</div>
+    <div
+      role="alert"
+      transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+      class={errorBannerClass}
+    >
+      {error}
+    </div>
   {/if}
 
-  <form onsubmit={(e) => { e.preventDefault(); handleSave(); }} class="space-y-4">
+  <form
+    onsubmit={(e) => {
+      e.preventDefault();
+      handleSave();
+    }}
+    class="space-y-4"
+  >
     <Input
       label={MESSAGES.MODAL.SITE_LABEL_NAME}
       bind:value={name}
@@ -92,7 +104,10 @@ const errorBannerClass =
 
     {#if dataState.groups.length > 1}
       <div class="w-full flex flex-col gap-1.5">
-        <label for="site-group-select" class="text-xs font-bold text-text-dim tracking-wide ml-1 select-none">
+        <label
+          for="site-group-select"
+          class="text-xs font-bold text-text-dim tracking-wide ml-1 select-none"
+        >
           {MESSAGES.MODAL.SITE_LABEL_GROUP}
         </label>
         <select
@@ -106,7 +121,7 @@ const errorBannerClass =
         </select>
       </div>
     {/if}
-    
+
     <div class="flex gap-3 pt-2">
       <Button variant="ghost" type="button" onclick={onClose} class="flex-1 text-text-dim">
         {MESSAGES.UI.CANCEL}

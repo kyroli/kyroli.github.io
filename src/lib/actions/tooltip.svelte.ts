@@ -1,7 +1,8 @@
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
-import { APP_TIMEOUTS } from '../constants';
 import { isHoverable } from '../utils';
+
+const TOOLTIP_DELAY = 250;
 
 interface TooltipPayload {
   msg: string;
@@ -61,10 +62,7 @@ export function tooltip(msg?: string | null): Attachment<HTMLElement> {
 
     const onMouseEnter = () => {
       clearTimeout(hoverTimeout);
-      hoverTimeout = setTimeout(
-        () => tooltipState.show(msg, tooltipId),
-        APP_TIMEOUTS.TOOLTIP_DELAY
-      );
+      hoverTimeout = setTimeout(() => tooltipState.show(msg, tooltipId), TOOLTIP_DELAY);
     };
 
     const offs = [

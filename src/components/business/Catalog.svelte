@@ -53,11 +53,11 @@ export function observeGroup(id: string): Attachment<HTMLElement> {
 </script>
 
 <script lang="ts">
+import { prefersReducedMotion } from 'svelte/motion';
 import { fade } from 'svelte/transition';
 import { ANIMATION_SPEED } from '$lib/constants';
 import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
-import { prefersReducedMotion } from '$lib/utils';
 
 let navEl = $state<HTMLElement | null>(null);
 
@@ -136,9 +136,7 @@ function registerButton(id: string): Attachment<HTMLButtonElement> {
           <span
             class={[
               'text-xs font-bold truncate uppercase tracking-wide transition-colors duration-200',
-              isActive
-                ? 'text-text'
-                : 'text-text-dim/40 group-hover:text-text-dim/80'
+              isActive ? 'text-text' : 'text-text-dim/40 group-hover:text-text-dim/80'
             ]}
           >
             {group.name}

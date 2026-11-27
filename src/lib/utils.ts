@@ -5,7 +5,6 @@ import DEFAULT_ICON from '../assets/globe.svg';
 
 export const isHoverable = new MediaQuery('(hover: hover) and (pointer: fine)');
 export const isDesktop = new MediaQuery('(width >= 768px)');
-export const prefersReducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
 
 export const promoteToTopLayer: Attachment<HTMLElement> = (element) => {
   element.showPopover();
@@ -95,7 +94,10 @@ export function siteIcon(url: string): Attachment<HTMLImageElement> {
       if (isDarkTransparentIcon(img)) img.classList.add(...DARK_ICON_CLASSES);
     };
 
-    if (img.complete && img.naturalWidth > 0) updateContrast();
+    if (img.complete && img.naturalWidth > 0) {
+      updateContrast();
+      return;
+    }
     const offLoad = on(img, 'load', updateContrast, { once: true });
     const offError = on(
       img,

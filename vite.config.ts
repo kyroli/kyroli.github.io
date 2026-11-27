@@ -11,12 +11,8 @@ export default defineConfig({
   server: {
     host: true
   },
-  css: {
-    transformer: 'lightningcss'
-  },
   build: {
     target: 'esnext',
-    cssMinify: 'lightningcss',
     assetsInlineLimit: (filePath) => (filePath.endsWith('.webp') ? false : undefined)
   }
 });

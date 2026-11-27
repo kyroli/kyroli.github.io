@@ -1,90 +1,57 @@
+<div align="center">
+  <img src="./src/assets/globe.svg" alt="Kilonova" width="64" height="64">
+
 # Kilonova
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
-[![Svelte](https://img.shields.io/badge/Svelte-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Biome](https://img.shields.io/badge/Biome-60A5FA?logo=biome&logoColor=white)](https://biomejs.dev/)
+A minimal personal browser startpage and bookmark manager built for modern browsers.
 
-[简体中文](./README_zh.md) | English
+[Live Demo](https://kyroli.github.io/kilonova-demo/) · [简体中文](./README_zh.md) · **English**
 
-A minimal personal browser startpage and bookmark manager.
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue?style=flat-square)](./LICENSE)
+[![Svelte](https://img.shields.io/badge/Svelte-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Biome](https://img.shields.io/badge/Biome-60A5FA?style=flat-square&logo=biome&logoColor=white)](https://biomejs.dev/)
 
-## Architecture & Standards
+</div>
 
-- **Core Stack**: Built with Svelte (Runes, Attachments, and reactive primitives), Tailwind CSS, TypeScript, and Vite with Lightning CSS.
-- **Zero External UI Runtime**: Relies exclusively on framework primitives and native browser APIs without third-party UI component or state management libraries.
-- **Native Web Platform**:
-  - **Top Layer & Positioning**: Uses native `<dialog closedby="any">`, the Popover API (`popover`), and CSS Anchor Positioning (`anchor-name`, `position-anchor`, `position-area`) for modals, menus, tooltips, toasts, and drag ghosts.
-  - **Modern CSS**: Uses `oklch()` color tokens paired with native `light-dark()`, `@starting-style` discrete transitions, scroll-state container queries (`scroll-state(stuck: top)`), and customizable select elements (`appearance: base-select`).
-  - **ESNext & Web APIs**: Targets modern browsers using the View Transitions API (`document.startViewTransition`), native `Uint8Array` Base64 encoding/decoding (`toBase64` / `fromBase64`), `URL.canParse`, and the File System Access API (`showSaveFilePicker`).
-- **Unidirectional Layering**: Enforces strict separation across stateless UI primitives (`ui/`), business views and lazy-loaded modals (`business/`, `modals/`), domain services (`services/`), reactive state stores (`core/`), and infrastructure adapters (`infra/`).
+---
 
 ## Features
 
-- **Search & Bookmark Quick-Jump**: Switch between Bing, Google, DuckDuckGo, and Yandex, with real-time local bookmark matching and keyboard navigation (`ArrowUp` / `ArrowDown` / `Enter`). Focus the search bar with `/` or `Ctrl/Cmd + K`, and clear or dismiss with `Escape`.
-- **Pointer-Driven Drag & Drop**: Reorder groups and site shortcuts in Edit Mode via a custom pointer-event engine featuring collision detection, viewport edge auto-scrolling, FLIP animations, and `Escape` cancellation.
-- **Adaptive Navigation**: Scroll-spy vertical sidebar on desktop (`IntersectionObserver` attachment) and auto-centering sticky horizontal category bar on mobile viewports.
-- **Theme & Localization**: Light and dark mode with `prefers-color-scheme` detection and View Transitions (respecting `prefers-reduced-motion`), plus automatic English and Simplified Chinese interface adaptation based on browser locale.
+|                           |                                                                                                                                                                                                                                           |
+| :------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Search & Quick Jump**   | Switch between Bing, Google, DuckDuckGo, and Yandex while filtering local bookmarks as you type. Press <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> to focus, <kbd>↑</kbd> <kbd>↓</kbd> to select, and <kbd>Esc</kbd> to clear or blur. |
+| **Drag-and-Drop Editing** | Enter Edit Mode to add, edit, or drag-to-reorder groups and site shortcuts directly on the page.                                                                                                                                          |
+| **Responsive Navigation** | Side category navigation on desktop and a sticky horizontal category bar on narrow viewports.                                                                                                                                             |
+| **Theme & Locale**        | Light and dark themes following your system preference (with manual override), plus automatic English and Simplified Chinese interface detection.                                                                                         |
+| **Local-First & Backup**  | Saved locally in the browser with cross-tab sync, JSON export/restore, and optional GitHub cloud sync.                                                                                                                                    |
 
-## Data Storage & Sync
+## GitHub Sync
 
-- **Local Persistence**: Bookmark data and user preferences are persisted in `localStorage` and synchronized across open tabs via `storage` events.
-- **GitHub Cloud Sync**: Synchronizes bookmark data (`profile.json`) directly with a designated GitHub repository via the GitHub REST API.
-  - **Concurrency & Conflict Control**: Cancels stale in-flight requests via `AbortController` and verifies blob SHAs before writes. When remote and local states diverge, prompts to either **Force Push** (overwrite remote) or **Reset to Remote** (discard local changes).
-  - **Token Scope**: Use a **Fine-grained Personal Access Token (PAT)** scoped strictly to the target repository with `Contents: Read and write` permission.
-- **Offline Backup**: Export bookmarks to a formatted JSON file (via `showSaveFilePicker` with standard download fallback) and restore from JSON backups.
+Sync bookmarks (`profile.json`) directly to a GitHub repository with no backend required:
 
-## Project Structure
+1. Prepare a GitHub repository (`username/repo`) for your data.
+2. Create a **Fine-grained Personal Access Token (PAT)** scoped only to that repository with **Contents: Read and write** permission.
+3. Open **Settings** in Kilonova and enter your repository and token.
 
-```text
-src/
-├── assets/              # Static icons and search engine assets
-├── components/
-│   ├── business/        # Stateful feature components (grid, header, catalog, search)
-│   ├── modals/          # On-demand dynamically imported dialog views
-│   └── ui/              # Stateless UI primitives (Button, Card, Icon, Input, Modal)
-├── lib/
-│   ├── actions/         # Reactive DOM attachments ({@attach} for drag-and-drop and tooltip)
-│   ├── config/          # Search engine presets
-│   ├── core/            # Global reactive state singletons (appState, dataState)
-│   ├── infra/           # Low-level adapters (GitHub REST client, LocalStorage wrapper)
-│   ├── services/        # Business logic and sync orchestration (manager, sync)
-│   ├── constants.ts     # Layout, animation, and timeout constants
-│   ├── i18n.ts          # Localization dictionaries (EN / ZH)
-│   ├── types.ts         # Shared TypeScript interfaces
-│   └── utils.ts         # Reactive media queries, icon resolution, and helpers
-├── App.svelte           # Root layout and modal/toast host
-├── app.css              # Tailwind CSS theme tokens and native popover/dialog transitions
-└── main.ts              # Application mount entrypoint
-```
+> [!TIP]
+> If local unsaved edits conflict with newer cloud data, Kilonova prompts you to either overwrite the cloud version or reset to remote.
 
-## Getting Started
+## Development
 
-### Prerequisites
-
-- Node.js (LTS / Current)
-- pnpm
-
-### Development & Verification
+Requires **Node.js** and **pnpm**.
 
 ```bash
-# Install dependencies
-pnpm install
-
-# Start development server
-pnpm dev
-
-# Format, lint, and run static type checks (enforced by CI)
-pnpm format
-pnpm lint
-pnpm check
-
-# Build for production
-pnpm build
+pnpm install   # Install dependencies
+pnpm dev       # Start development server
+pnpm format    # Format code and sort imports
+pnpm lint      # Run Biome checks
+pnpm check     # Run TypeScript and Svelte checks
+pnpm build     # Build for production
 ```
 
 ## License
 
-Licensed under the [GNU Affero General Public License v3.0](./LICENSE) (AGPL-3.0-or-later).
+Licensed under the [GNU Affero General Public License v3.0](./LICENSE) (`AGPL-3.0-or-later`).

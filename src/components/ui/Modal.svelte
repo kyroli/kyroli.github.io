@@ -12,7 +12,7 @@ let {
 }: {
   children: Snippet;
   onClose: () => void;
-  title?: string;
+  title: string;
 } = $props();
 
 const titleId = $props.id();
@@ -42,40 +42,29 @@ const dialogStyles =
 const titleClass = 'text-xl font-bold tracking-tight text-text m-0';
 </script>
 
-{#snippet actionButtons()}
-  <div class="flex items-center gap-1 -mr-2">
-    <button
-      type="button"
-      onclick={onClose}
-      class="p-1.5 text-text-dim hover:text-text hover:bg-bg rounded-lg transition-colors cursor-pointer active-press-icon"
-      {@attach tooltip(MESSAGES.UI.CANCEL)}
-    >
-      <Icon name="x" class="w-5 h-5" />
-    </button>
-  </div>
-{/snippet}
-
 <dialog
   {@attach showModal}
   closedby="any"
-  aria-labelledby={title ? titleId : undefined}
-  aria-label={!title ? MESSAGES.UI.CONFIRM_ACTION : undefined}
+  aria-labelledby={titleId}
   class={dialogStyles}
   onclose={(e) => !e.currentTarget.inert && onClose()}
   out:modalExit|global
 >
   <div class="flex flex-col gap-6 relative">
-    {#if title}
-      <div class="flex items-center justify-between">
-        <h2 id={titleId} class={titleClass}>{title}</h2>
-        {@render actionButtons()}
+    <div class="flex items-center justify-between">
+      <h2 id={titleId} class={titleClass}>{title}</h2>
+      <div class="flex items-center gap-1 -mr-2">
+        <button
+          type="button"
+          onclick={onClose}
+          class="p-1.5 text-text-dim hover:text-text hover:bg-bg rounded-lg transition-colors cursor-pointer active-press-icon"
+          {@attach tooltip(MESSAGES.UI.CANCEL)}
+        >
+          <Icon name="x" class="w-5 h-5" />
+        </button>
       </div>
-    {:else}
-      <div class="absolute top-0 right-0 z-10 -mt-2">
-        {@render actionButtons()}
-      </div>
-    {/if}
-    
+    </div>
+
     {@render children()}
   </div>
 </dialog>

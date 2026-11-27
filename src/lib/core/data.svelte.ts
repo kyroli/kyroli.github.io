@@ -25,22 +25,9 @@ class DataCore {
     this.isDirty = storage.dirty;
 
     $effect.root(() => {
-      let skipGroupsSync = true;
-
-      $effect(() => {
-        // Read snapshot synchronously to track all deep reactive dependencies
-        const snapshot = $state.snapshot(this.groups);
-        if (skipGroupsSync) {
-          skipGroupsSync = false;
-          return;
-        }
-        storage.data = { groups: snapshot };
-      });
-
       $effect(() =>
         on(window, 'storage', (e) => {
           if (e.key === STORAGE_KEYS.DATA) {
-            skipGroupsSync = true;
             this.groups = this.sanitizeGroups(storage.data.groups);
           }
 
@@ -54,11 +41,11 @@ class DataCore {
           }
 
           let remoteUpdated = false;
-          if (e.key === STORAGE_KEYS.SHA && e.newValue !== null) {
-            this.lastSha = e.newValue;
-            remoteUpdated = true;
+          if (e.key === STORAGE_KEYS.SHA) {
+            this.lastSha = storage.sha;
+            if (this.lastSha) remoteUpdated = true;
           } else if (e.key === STORAGE_KEYS.DIRTY) {
-            this.isDirty = e.newValue === '1';
+            this.isDirty = storage.dirty;
             remoteUpdated = true;
           }
 
@@ -97,7 +84,12 @@ class DataCore {
       }));
   }
 
+  #persistGroups() {
+    storage.data = { groups: $state.snapshot(this.groups) };
+  }
+
   markDirty() {
+    this.#persistGroups();
     this.isDirty = true;
     storage.dirty = true;
   }
@@ -136,6 +128,7 @@ class DataCore {
 
   replaceData(newData: NavData, newSha: string) {
     this.groups = this.sanitizeGroups(newData.groups);
+    this.#persistGroups();
     this.markSynced(newSha);
   }
 }

@@ -54,6 +54,7 @@ function handleSearch() {
 }
 
 function handleInputKeydown(e: KeyboardEvent) {
+  if (e.isComposing) return;
   if (e.key === 'ArrowDown' && matchedSites.length > 0) {
     e.preventDefault();
     selectedIndex = selectedIndex < matchedSites.length - 1 ? selectedIndex + 1 : 0;
@@ -88,9 +89,11 @@ function handleWindowKeydown(e: KeyboardEvent) {
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div class="group/search relative w-full col-span-2 md:col-span-1 md:w-full md:max-w-[640px] lg:max-w-[720px] justify-self-center order-last md:order-none">
+<div
+  class="group/search relative w-full col-span-2 md:col-span-1 md:w-full md:max-w-[640px] lg:max-w-[720px] justify-self-center order-last md:order-none"
+>
   <div
-    style="anchor-name: --search-box"
+    style="anchor-name: --search-box;"
     class="relative flex items-center w-full h-10 rounded-xl transition-all duration-200 bg-surface border border-border shadow-solid hover:border-primary/50 focus-ring group-has-[#search-engine-menu:popover-open]/search:border-primary group-has-[#search-engine-menu:popover-open]/search:shadow-xs"
   >
     <button
@@ -106,15 +109,23 @@ function handleWindowKeydown(e: KeyboardEvent) {
             src={activeEngine.icon}
             alt={activeEngine.name}
             class="absolute inset-0 w-full h-full object-contain dark:invert"
-          />
+          >
         {/key}
       </div>
-      <div class="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-t-[3px] border-t-current opacity-50 transition-transform duration-200 group-has-[#search-engine-menu:popover-open]/search:rotate-180"></div>
+      <div
+        class="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-t-[3px] border-t-current opacity-50 transition-transform duration-200 group-has-[#search-engine-menu:popover-open]/search:rotate-180"
+      ></div>
     </button>
 
     <div class="h-5 w-px bg-border/60 shrink-0"></div>
 
-    <form onsubmit={(e) => { e.preventDefault(); handleSearch(); }} class="contents">
+    <form
+      onsubmit={(e) => {
+        e.preventDefault();
+        handleSearch();
+      }}
+      class="contents"
+    >
       <input
         bind:this={inputEl}
         bind:value={search}
@@ -128,7 +139,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         onkeydown={handleInputKeydown}
         class="w-full h-full bg-transparent border-none outline-none pl-3 pr-2 text-sm text-text placeholder:text-text-dim/60"
         placeholder={activeEngine.placeholder}
-      />
+      >
 
       {#if search.trim().length > 0}
         <button
@@ -161,12 +172,14 @@ function handleWindowKeydown(e: KeyboardEvent) {
             selectedIndex === idx ? 'bg-bg' : 'hover:bg-bg'
           ]}
         >
-          <div class="shrink-0 w-7 h-7 rounded-lg bg-icon-bg flex items-center justify-center overflow-hidden border border-border/50 p-1.5">
+          <div
+            class="shrink-0 w-7 h-7 rounded-lg bg-icon-bg flex items-center justify-center overflow-hidden border border-border/50 p-1.5"
+          >
             <img
               {@attach siteIcon(item.site.url)}
               alt={item.site.name}
               class="w-full h-full object-contain pointer-events-none"
-            />
+            >
           </div>
 
           <div class="flex flex-col min-w-0 flex-1">
@@ -178,12 +191,16 @@ function handleWindowKeydown(e: KeyboardEvent) {
             >
               {item.site.name}
             </span>
-            <span class="text-[10px] font-bold font-mono text-text-dim/70 truncate leading-tight tracking-widest uppercase">
+            <span
+              class="text-[10px] font-bold font-mono text-text-dim/70 truncate leading-tight tracking-widest uppercase"
+            >
               {item.hostname}
             </span>
           </div>
 
-          <span class="text-[10px] font-bold uppercase tracking-wider text-text-dim/60 px-2 py-0.5 rounded-md bg-bg shrink-0">
+          <span
+            class="text-[10px] font-bold uppercase tracking-wider text-text-dim/60 px-2 py-0.5 rounded-md bg-bg shrink-0"
+          >
             {item.groupName}
           </span>
         </button>
@@ -205,7 +222,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         onclick={() => appState.setEngine(engine.id)}
         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-bold transition-colors duration-200 w-full text-left text-text hover:bg-bg cursor-pointer active-press-icon"
       >
-        <img src={engine.icon} alt={engine.name} class="w-4 h-4 object-contain dark:invert" />
+        <img src={engine.icon} alt={engine.name} class="w-4 h-4 object-contain dark:invert">
         <span class="flex-1">{engine.name}</span>
         {#if appState.currentEngineId === engine.id}
           <div class="w-1.5 h-1.5 rounded-full bg-primary"></div>

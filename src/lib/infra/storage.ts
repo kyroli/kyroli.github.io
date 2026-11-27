@@ -62,8 +62,9 @@ export const storage = {
     return localStorage.getItem(STORAGE_KEYS.THEME);
   },
 
-  set theme(v: string) {
-    localStorage.setItem(STORAGE_KEYS.THEME, v);
+  set theme(v: string | null) {
+    if (v) localStorage.setItem(STORAGE_KEYS.THEME, v);
+    else localStorage.removeItem(STORAGE_KEYS.THEME);
   },
 
   get engine(): string | null {

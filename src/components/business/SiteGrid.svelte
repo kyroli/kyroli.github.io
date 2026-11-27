@@ -1,6 +1,7 @@
 <script lang="ts">
 import { flip } from 'svelte/animate';
 import { cubicOut } from 'svelte/easing';
+import { prefersReducedMotion } from 'svelte/motion';
 import { fade } from 'svelte/transition';
 import { dndState } from '$lib/actions/dnd.svelte';
 import { ANIMATION_SPEED } from '$lib/constants';
@@ -9,7 +10,6 @@ import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
 import { manager } from '$lib/services/manager';
 import type { DndPayload, VisualGroup, VisualSite } from '$lib/types';
-import { prefersReducedMotion } from '$lib/utils';
 import Icon from '../ui/Icon.svelte';
 import { observeGroup } from './Catalog.svelte';
 import SiteGroup from './SiteGroup.svelte';
@@ -78,12 +78,15 @@ const visualGroups = $derived.by<VisualGroup[]>(() => {
   return groupsCopy;
 });
 
-dndState.setOnDrop(({ type, srcId, targetGroupId, targetIndex }: DndPayload) => {
-  if (type === 'group') {
-    manager.moveGroup(srcId, targetIndex);
-  } else if (type === 'site' && targetGroupId) {
-    manager.moveSite(srcId, targetGroupId, targetIndex);
-  }
+$effect(() => {
+  dndState.setOnDrop(({ type, srcId, targetGroupId, targetIndex }: DndPayload) => {
+    if (type === 'group') {
+      manager.moveGroup(srcId, targetIndex);
+    } else if (type === 'site' && targetGroupId) {
+      manager.moveSite(srcId, targetGroupId, targetIndex);
+    }
+  });
+  return () => dndState.setOnDrop(null);
 });
 
 function handleDeleteGroup(groupName: string, groupId: string) {
@@ -100,25 +103,33 @@ function handleDeleteGroup(groupName: string, groupId: string) {
 
 <div class="w-full flex flex-col gap-6 sm:gap-8 pt-4 sm:pt-6 pb-0">
   {#each visualGroups as group (group.id)}
-    <div 
-        class="w-full scroll-mt-16 xl:scroll-mt-8"
-        data-dnd-group-id={group.id}
-        {@attach observeGroup(group.id)}
-        animate:flip={{ duration: prefersReducedMotion.current ? 0 : ANIMATION_SPEED.FLIP, easing: cubicOut }}
+    <div
+      class="w-full scroll-mt-16 xl:scroll-mt-8"
+      data-dnd-group-id={group.id}
+      {@attach observeGroup(group.id)}
+      animate:flip={{
+        duration: prefersReducedMotion.current ? 0 : ANIMATION_SPEED.FLIP,
+        easing: cubicOut
+      }}
     >
-        {#if group.isPlaceholder}
-            <div 
-                class="w-full rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 transition-all box-border min-h-[72px]"
-                style:height="{dndState.sourceHeight}px"
-            ></div>
-        {:else}
-            <SiteGroup {group} onDeleteGroup={handleDeleteGroup} />
-        {/if}
+      {#if group.isPlaceholder}
+        <div
+          class="w-full rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 transition-all box-border min-h-[72px]"
+          style:height="{dndState.sourceHeight}px"
+        ></div>
+      {:else}
+        <SiteGroup {group} onDeleteGroup={handleDeleteGroup} />
+      {/if}
     </div>
   {/each}
 
   {#if appState.isEditMode}
-    <button type="button" in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }} onclick={() => appState.openGroupModal()} class="w-full h-24 border-2 border-dashed border-border/50 rounded-xl flex items-center justify-center gap-2 text-text-dim/40 hover:text-primary hover:border-primary/50 hover:bg-surface/30 transition-all cursor-pointer group mt-2 active-press">
+    <button
+      type="button"
+      in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
+      onclick={() => appState.openGroupModal()}
+      class="w-full h-24 border-2 border-dashed border-border/50 rounded-xl flex items-center justify-center gap-2 text-text-dim/40 hover:text-primary hover:border-primary/50 hover:bg-surface/30 transition-all cursor-pointer group mt-2 active-press"
+    >
       <Icon name="plus" class="w-5 h-5 group-hover:scale-110 transition-transform" />
       <span class="font-bold text-sm tracking-widest">{MESSAGES.UI.NEW_GROUP}</span>
     </button>

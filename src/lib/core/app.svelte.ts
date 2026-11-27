@@ -1,10 +1,12 @@
 import { flushSync } from 'svelte';
 import { on } from 'svelte/events';
+import { prefersReducedMotion } from 'svelte/motion';
 import { online } from 'svelte/reactivity/window';
 import { DEFAULT_ENGINE_ID, SEARCH_ENGINES } from '../config/search';
-import { APP_TIMEOUTS } from '../constants';
+import { IS_ZH } from '../i18n';
 import { storage } from '../infra/storage';
-import { prefersReducedMotion } from '../utils';
+
+const TOAST_DURATION = 3000;
 
 type ToastType = 'info' | 'success' | 'error';
 
@@ -48,8 +50,7 @@ class AppCore {
   );
 
   constructor() {
-    const isZh = navigator.language.toLowerCase().startsWith('zh');
-    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.documentElement.lang = IS_ZH ? 'zh-CN' : 'en';
 
     $effect.root(() => {
       $effect(() =>
@@ -66,7 +67,8 @@ class AppCore {
 
   toggleTheme = () => {
     const next = !this.isDark;
-    storage.theme = next ? 'dark' : 'light';
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    storage.theme = next === systemDark ? null : next ? 'dark' : 'light';
 
     if (prefersReducedMotion.current) {
       this.isDark = next;
@@ -112,7 +114,7 @@ class AppCore {
     this.toast = { msg, type };
     this.toastTimer = setTimeout(() => {
       this.toast = null;
-    }, APP_TIMEOUTS.TOAST_DURATION);
+    }, TOAST_DURATION);
   };
 
   setEngine = (id: string) => {

@@ -1,10 +1,14 @@
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
-import { DND_CONSTANTS } from '../constants';
 import { appState } from '../core/app.svelte';
 import type { DndPayload } from '../types';
 import { isDesktop } from '../utils';
 import { tooltipState } from './tooltip.svelte';
+
+const SCROLL_ZONE = 100;
+const SCROLL_SPEED_PER_SEC = 3000;
+const DRAG_THRESHOLD = 5;
+const VIRTUAL_EXPANSION = 100;
 
 interface GroupMeta {
   id: string;
@@ -36,12 +40,12 @@ class DndEngine {
   #inputY = 0;
   #startX = 0;
   #startY = 0;
-  #currentX = 0;
-  #currentY = 0;
   #offsetX = 0;
   #offsetY = 0;
   #stdW = 0;
   #stdH = 0;
+  #ghostW = 0;
+  #ghostH = 0;
 
   #lastCollisionX = -1;
   #lastCollisionY = -1;
@@ -49,6 +53,7 @@ class DndEngine {
   #ghostEl: HTMLElement | null = null;
   #dragNode: HTMLElement | null = null;
   #pointerId: number | null = null;
+  // Non-reactive active flag because Svelte 5 effect teardowns read pre-batch $state values.
   #active = false;
   #needsSnapshot = false;
   #rafId: number | null = null;
@@ -101,6 +106,7 @@ class DndEngine {
       on(window, 'pointermove', this.#onInput, { passive: true }),
       on(window, 'pointerup', this.#onUp),
       on(window, 'pointercancel', this.#onCancel),
+      on(window, 'scroll', this.#scheduleFrame, { passive: true }),
       on(window, 'blur', this.#onCancel),
       on(window, 'keydown', this.#onKeyDown),
       on(window, 'resize', this.#onResize)
@@ -115,9 +121,17 @@ class DndEngine {
     if (!this.isDragging) {
       const dx = this.#inputX - this.#startX;
       const dy = this.#inputY - this.#startY;
-      if (dx * dx + dy * dy > DND_CONSTANTS.DRAG_THRESHOLD * DND_CONSTANTS.DRAG_THRESHOLD) {
+      if (dx * dx + dy * dy > DRAG_THRESHOLD * DRAG_THRESHOLD) {
         this.#startEngine();
       }
+    } else {
+      this.#scheduleFrame();
+    }
+  };
+
+  #scheduleFrame = () => {
+    if (this.isDragging && this.#rafId === null) {
+      this.#rafId = requestAnimationFrame(this.#loop);
     }
   };
 
@@ -133,23 +147,21 @@ class DndEngine {
     this.isDragging = true;
     this.hasDragged = true;
 
-    this.#lastFrameTime = performance.now();
+    this.#lastFrameTime = 0;
     this.#loop();
   }
 
   #loop = () => {
+    this.#rafId = null;
+
     if (!this.isDragging || !appState.isEditMode) {
       if (!appState.isEditMode) this.#onCancel();
       return;
     }
 
     const now = performance.now();
-    const dt = (now - this.#lastFrameTime) / 1000;
-    this.#lastFrameTime = now;
-    const safeDt = Math.min(dt, 0.1);
-
-    this.#currentX = this.#inputX;
-    this.#currentY = this.#inputY;
+    const safeDt =
+      this.#lastFrameTime === 0 ? 1 / 60 : Math.min((now - this.#lastFrameTime) / 1000, 0.1);
 
     let layoutChanged = false;
     if (this.#needsSnapshot) {
@@ -162,29 +174,26 @@ class DndEngine {
     let scrolled = false;
     if (scrollDelta !== 0) {
       const prevY = window.scrollY;
-      window.scrollBy(0, scrollDelta);
+      window.scrollBy({ top: scrollDelta, behavior: 'instant' });
       scrolled = window.scrollY !== prevY;
-      if (scrolled) {
-        this.#captureSnapshots();
-      }
     }
 
-    const ghostW = this.#ghostEl ? parseFloat(this.#ghostEl.style.width) : 0;
-    const ghostH = this.#ghostEl ? parseFloat(this.#ghostEl.style.height) : 0;
+    const ghostW = this.#ghostW;
+    const ghostH = this.#ghostH;
     const maxLeft = Math.max(0, window.innerWidth - ghostW);
     const maxTop = Math.max(0, window.innerHeight - ghostH);
 
-    let ghostLeft = this.#currentX - this.#offsetX;
-    let ghostTop = this.#currentY - this.#offsetY;
+    let ghostLeft = this.#inputX - this.#offsetX;
+    let ghostTop = this.#inputY - this.#offsetY;
 
     const constrainedLeft = Math.max(0, Math.min(ghostLeft, maxLeft));
     const constrainedTop = Math.max(0, Math.min(ghostTop, maxTop));
 
     if (constrainedLeft !== ghostLeft) {
-      this.#offsetX = this.#currentX - constrainedLeft;
+      this.#offsetX = this.#inputX - constrainedLeft;
     }
     if (constrainedTop !== ghostTop) {
-      this.#offsetY = this.#currentY - constrainedTop;
+      this.#offsetY = this.#inputY - constrainedTop;
     }
 
     ghostLeft = constrainedLeft;
@@ -206,20 +215,24 @@ class DndEngine {
       this.#lastCollisionY = centerY;
     }
 
-    this.#rafId = requestAnimationFrame(this.#loop);
+    if (scrolled || this.#needsSnapshot) {
+      this.#lastFrameTime = now;
+      this.#rafId = requestAnimationFrame(this.#loop);
+    } else {
+      this.#lastFrameTime = 0;
+    }
   };
 
   #calculateScrollDelta(dt: number): number {
-    const viewportY = this.#currentY;
+    const viewportY = this.#inputY;
     const viewportH = window.innerHeight;
 
-    if (viewportY < DND_CONSTANTS.SCROLL_ZONE) {
-      const intensity = (DND_CONSTANTS.SCROLL_ZONE - viewportY) / DND_CONSTANTS.SCROLL_ZONE;
-      return -1 * DND_CONSTANTS.SCROLL_SPEED_PER_SEC * dt * (intensity * intensity);
-    } else if (viewportY > viewportH - DND_CONSTANTS.SCROLL_ZONE) {
-      const intensity =
-        (viewportY - (viewportH - DND_CONSTANTS.SCROLL_ZONE)) / DND_CONSTANTS.SCROLL_ZONE;
-      return 1 * DND_CONSTANTS.SCROLL_SPEED_PER_SEC * dt * (intensity * intensity);
+    if (viewportY < SCROLL_ZONE) {
+      const intensity = (SCROLL_ZONE - viewportY) / SCROLL_ZONE;
+      return -1 * SCROLL_SPEED_PER_SEC * dt * (intensity * intensity);
+    } else if (viewportY > viewportH - SCROLL_ZONE) {
+      const intensity = (viewportY - (viewportH - SCROLL_ZONE)) / SCROLL_ZONE;
+      return 1 * SCROLL_SPEED_PER_SEC * dt * (intensity * intensity);
     }
     return 0;
   }
@@ -259,7 +272,7 @@ class DndEngine {
       let bottom = meta.rect.bottom;
 
       if (this.hoverGroupId === meta.id) {
-        bottom += DND_CONSTANTS.VIRTUAL_EXPANSION;
+        bottom += VIRTUAL_EXPANSION;
       }
 
       if (meta.itemCount === 0) {
@@ -303,7 +316,7 @@ class DndEngine {
     let col = Math.floor(relX / grid.cellW);
     let row = Math.floor(relY / grid.cellH);
 
-    col = this.#clamp(col, 0, grid.cols - 1);
+    col = Math.min(Math.max(col, 0), grid.cols - 1);
     row = Math.max(0, row);
 
     let targetIndex = row * grid.cols + col;
@@ -356,7 +369,7 @@ class DndEngine {
 
       let itemCount = 0;
 
-      if (gridEl) {
+      if (this.type === 'site' && gridEl) {
         const gridRect = this.#getLayoutRect(gridEl);
         const computed = getComputedStyle(gridEl);
 
@@ -405,7 +418,8 @@ class DndEngine {
     }
   }
 
-  #onUp = () => {
+  #onUp = (e: PointerEvent) => {
+    if (e.pointerId !== this.#pointerId) return;
     if (this.#rafId) {
       cancelAnimationFrame(this.#rafId);
       this.#rafId = null;
@@ -422,7 +436,8 @@ class DndEngine {
     this.#reset();
   };
 
-  #onCancel = () => {
+  #onCancel = (e?: Event) => {
+    if (e instanceof PointerEvent && e.pointerId !== this.#pointerId) return;
     if (this.#rafId) {
       cancelAnimationFrame(this.#rafId);
       this.#rafId = null;
@@ -459,6 +474,9 @@ class DndEngine {
     this.sourceHeight = 0;
     this.#stdW = 0;
     this.#stdH = 0;
+    this.#ghostW = 0;
+    this.#ghostH = 0;
+    this.#lastFrameTime = 0;
     this.#dragNode = null;
     this.#pointerId = null;
     this.#groupMetas = [];
@@ -483,14 +501,19 @@ class DndEngine {
     }
 
     const rect = target.getBoundingClientRect();
+    this.#ghostW = rect.width;
+    this.#ghostH = rect.height;
     this.#ghostEl = target.cloneNode(true) as HTMLElement;
 
+    this.#ghostEl.removeAttribute('id');
+    this.#ghostEl.setAttribute('aria-hidden', 'true');
     this.#ghostEl.removeAttribute('data-dnd-group-id');
     this.#ghostEl.removeAttribute('data-dnd-site-id');
     this.#ghostEl.style.anchorName = '';
     for (const el of this.#ghostEl.querySelectorAll<HTMLElement>(
-      '[data-dnd-group-id], [data-dnd-site-id], [style*="anchor-name"]'
+      '[id], [data-dnd-group-id], [data-dnd-site-id], [style*="anchor-name"]'
     )) {
+      el.removeAttribute('id');
       el.removeAttribute('data-dnd-group-id');
       el.removeAttribute('data-dnd-site-id');
       el.style.anchorName = '';
@@ -523,11 +546,7 @@ class DndEngine {
     this.#ghostEl.showPopover();
   }
 
-  #clamp(val: number, min: number, max: number) {
-    return Math.min(Math.max(val, min), max);
-  }
-
-  setOnDrop(fn: (payload: DndPayload) => void) {
+  setOnDrop(fn: ((payload: DndPayload) => void) | null) {
     this.onDropCallback = fn;
   }
 

@@ -41,23 +41,6 @@ const sizes: Record<NonNullable<Props['size']>, string> = {
 const buttonClass = $derived([baseStyles, variants[variant], sizes[size], className]);
 </script>
 
-<button 
-  {type}
-  data-variant={variant}
-  class={buttonClass}
-  {onclick}
-  {disabled}
-  {@attach tooltip(title)}
-  {...rest}
->
+<button {type} class={buttonClass} {onclick} {disabled} {@attach tooltip(title)} {...rest}>
   {@render children()}
 </button>
-
-<style>
-@layer components {
-  button[data-variant="outline"],
-  button[data-variant="ghost"] {
-    color: var(--color-text);
-  }
-}
-</style>

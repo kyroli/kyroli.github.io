@@ -9,7 +9,6 @@ import { MESSAGES } from '$lib/i18n';
 import { sync } from '$lib/services/sync';
 import Button from '../ui/Button.svelte';
 import Icon, { type IconName } from '../ui/Icon.svelte';
-import ThemeSwitch from './ThemeSwitch.svelte';
 
 const isSyncing = $derived(
   dataState.syncStatus === 'syncing' || dataState.syncStatus === 'checking'
@@ -24,7 +23,8 @@ const syncStatusConfig = $derived.by<{ icon: IconName; color: string; title: str
   if (isSyncing)
     return {
       icon: 'loader',
-      color: 'text-primary motion-safe:animate-spin motion-reduce:animate-[spin_6s_linear_infinite]',
+      color:
+        'text-primary motion-safe:animate-spin motion-reduce:animate-[spin_6s_linear_infinite]',
       title: MESSAGES.UI.STATUS_SYNCING
     };
   if (dataState.isDirty)
@@ -37,9 +37,7 @@ const isErrorStatus = $derived(
 );
 
 const canClickStatus = $derived(
-  appState.isOnline &&
-    dataState.hasToken &&
-    (isErrorStatus || (dataState.isDirty && !isSyncing))
+  appState.isOnline && dataState.hasToken && (isErrorStatus || (dataState.isDirty && !isSyncing))
 );
 
 function openConflictConfirm() {
@@ -146,7 +144,9 @@ function handleReset() {
         onclick={handleStatusClick}
         class={[
           'flex items-center justify-center w-8 h-8 rounded-full bg-surface border transition-colors cursor-pointer active-press-icon',
-          isErrorStatus ? 'border-danger/40 hover:border-danger' : 'border-primary/40 hover:border-primary'
+          isErrorStatus
+            ? 'border-danger/40 hover:border-danger'
+            : 'border-primary/40 hover:border-primary'
         ]}
         {@attach tooltip(syncStatusConfig.title)}
       >
@@ -165,37 +165,90 @@ function handleReset() {
 
     <div class="grid">
       {#if appState.isEditMode}
-        <div transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }} class="col-start-1 row-start-1 flex gap-3 items-center">
-          <Button variant="outline" size="icon" onclick={appState.toggleEditMode} title={MESSAGES.UI.TIP_EXIT_EDIT} class="tap-target">
+        <div
+          transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
+          class="col-start-1 row-start-1 flex gap-3 items-center"
+        >
+          <Button
+            variant="outline"
+            size="icon"
+            onclick={appState.toggleEditMode}
+            title={MESSAGES.UI.TIP_EXIT_EDIT}
+            class="tap-target"
+          >
             <Icon name="x" class="w-5 h-5" />
           </Button>
 
-          <Button variant="primary" size="icon" onclick={handleSync} title={isSyncing ? MESSAGES.UI.SYNCING : MESSAGES.UI.SAVE_AND_SYNC} disabled={!dataState.isDirty || isSyncing} class="tap-target">
+          <Button
+            variant="primary"
+            size="icon"
+            onclick={handleSync}
+            title={isSyncing ? MESSAGES.UI.SYNCING : MESSAGES.UI.SAVE_AND_SYNC}
+            disabled={!dataState.isDirty || isSyncing}
+            class="tap-target"
+          >
             {#if isSyncing}
-              <Icon name="loader" class="w-5 h-5 motion-safe:animate-spin motion-reduce:animate-[spin_6s_linear_infinite]" />
+              <Icon
+                name="loader"
+                class="w-5 h-5 motion-safe:animate-spin motion-reduce:animate-[spin_6s_linear_infinite]"
+              />
             {:else}
               <Icon name="save" class="w-5 h-5" />
             {/if}
           </Button>
 
-          <Button variant="danger" size="icon" onclick={handleReset} title={MESSAGES.UI.RESET} disabled={!dataState.isDirty || isSyncing} class="tap-target">
+          <Button
+            variant="danger"
+            size="icon"
+            onclick={handleReset}
+            title={MESSAGES.UI.RESET}
+            disabled={!dataState.isDirty || isSyncing}
+            class="tap-target"
+          >
             <Icon name="rotate-ccw" class="w-5 h-5" />
           </Button>
         </div>
       {:else}
-        <div transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }} class="col-start-1 row-start-1 flex gap-3 items-center">
-          <ThemeSwitch />
-          
-          <Button variant="outline" size="icon" onclick={handleEditClick} title={MESSAGES.UI.TIP_ENTER_EDIT} class="tap-target">
+        <div
+          transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
+          class="col-start-1 row-start-1 flex gap-3 items-center"
+        >
+          <Button
+            variant="outline"
+            size="icon"
+            onclick={appState.toggleTheme}
+            title={MESSAGES.UI.TIP_SWITCH_THEME}
+            class="tap-target"
+          >
+            <Icon name={appState.isDark ? 'moon' : 'sun'} class="w-5 h-5" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onclick={handleEditClick}
+            title={MESSAGES.UI.TIP_ENTER_EDIT}
+            class="tap-target"
+          >
             <Icon name="pencil" class="w-5 h-5" />
           </Button>
 
           <div class="relative">
-            <Button variant="outline" size="icon" onclick={appState.openConfig} title={!dataState.hasToken ? MESSAGES.UI.TIP_CONFIG_TOKEN : MESSAGES.MODAL.CONFIG_TITLE} class="tap-target">
-               <Icon name="settings" class="w-5 h-5" />
+            <Button
+              variant="outline"
+              size="icon"
+              onclick={appState.openConfig}
+              title={!dataState.hasToken
+                ? MESSAGES.UI.TIP_CONFIG_TOKEN
+                : MESSAGES.MODAL.CONFIG_TITLE}
+              class="tap-target"
+            >
+              <Icon name="settings" class="w-5 h-5" />
             </Button>
             {#if !dataState.hasToken}
-              <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-primary motion-safe:animate-pulse pointer-events-none"></span>
+              <span
+                class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-primary motion-safe:animate-pulse pointer-events-none"
+              ></span>
             {/if}
           </div>
         </div>

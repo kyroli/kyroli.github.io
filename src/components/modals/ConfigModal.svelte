@@ -63,13 +63,11 @@ async function handleSave() {
   }
 }
 
-async function handleExport() {
+function handleExport() {
   globalError = '';
   try {
-    const success = await manager.exportData();
-    if (success) {
-      appState.showToast(MESSAGES.TOAST.BACKUP_DOWNLOADED, 'success');
-    }
+    manager.exportData();
+    appState.showToast(MESSAGES.TOAST.BACKUP_DOWNLOADED, 'success');
   } catch (e: unknown) {
     globalError = e instanceof Error ? e.message : MESSAGES.TOAST.UNKNOWN_ERROR;
   }
@@ -107,50 +105,79 @@ const actionBtnClass = 'hover:text-primary transition-colors cursor-pointer';
 
 <Modal {onClose} title={MESSAGES.MODAL.CONFIG_TITLE}>
   {#if globalError}
-    <div role="alert" transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }} class={errorBannerClass}>{globalError}</div>
+    <div
+      role="alert"
+      transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+      class={errorBannerClass}
+    >
+      {globalError}
+    </div>
   {/if}
 
-  <form onsubmit={(e) => { e.preventDefault(); handleSave(); }}>
+  <form
+    onsubmit={(e) => {
+      e.preventDefault();
+      handleSave();
+    }}
+  >
     <div class="space-y-4">
-      <Input 
-        id="username" 
+      <Input
+        id="username"
         name="username"
         autocomplete="username"
         label={MESSAGES.MODAL.CONFIG_LABEL_REPO}
-        bind:value={repoPath} 
-        placeholder={MESSAGES.MODAL.CONFIG_PLACEHOLDER_REPO} 
-        oninput={() => globalError = ''} 
+        bind:value={repoPath}
+        placeholder={MESSAGES.MODAL.CONFIG_PLACEHOLDER_REPO}
+        oninput={() => (globalError = '')}
         required
       />
-      
-      <Input 
-        id="password" 
+
+      <Input
+        id="password"
         name="password"
         autocomplete="current-password"
         label={MESSAGES.MODAL.CONFIG_LABEL_TOKEN}
-        bind:value={token} 
-        type="password" 
-        placeholder={MESSAGES.MODAL.CONFIG_PLACEHOLDER_TOKEN} 
-        oninput={() => globalError = ''} 
-        class="tracking-widest" 
+        bind:value={token}
+        type="password"
+        placeholder={MESSAGES.MODAL.CONFIG_PLACEHOLDER_TOKEN}
+        oninput={() => (globalError = '')}
+        class="tracking-widest"
         required
       />
     </div>
-     
+
     <Button type="submit" disabled={isSaving} class="mt-6 w-full">
       {saveBtnText}
     </Button>
   </form>
-  
-<div class={footerClass}>
+
+  <div class={footerClass}>
     <div class="flex gap-4">
-      <button type="button" onclick={handleExport} class={actionBtnClass} {@attach tooltip(MESSAGES.MODAL.EXPORT_TITLE)}>{MESSAGES.MODAL.EXPORT_DATA}</button>
+      <button
+        type="button"
+        onclick={handleExport}
+        class={actionBtnClass}
+        {@attach tooltip(MESSAGES.MODAL.EXPORT_TITLE)}
+      >
+        {MESSAGES.MODAL.EXPORT_DATA}
+      </button>
       <span class="opacity-30">|</span>
-      
-      <button type="button" onclick={() => importInput?.click()} class={actionBtnClass} {@attach tooltip(MESSAGES.MODAL.IMPORT_TITLE)}>
+
+      <button
+        type="button"
+        onclick={() => importInput?.click()}
+        class={actionBtnClass}
+        {@attach tooltip(MESSAGES.MODAL.IMPORT_TITLE)}
+      >
         {MESSAGES.MODAL.IMPORT_DATA}
       </button>
-      <input bind:this={importInput} type="file" accept=".json" class="hidden" onchange={handleFileImport} />
+      <input
+        bind:this={importInput}
+        type="file"
+        accept=".json"
+        class="hidden"
+        onchange={handleFileImport}
+      >
     </div>
   </div>
 
