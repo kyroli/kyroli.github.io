@@ -143,7 +143,7 @@ function handleReset() {
         type="button"
         onclick={handleStatusClick}
         class={[
-          'flex items-center justify-center w-8 h-8 rounded-full bg-surface border transition-colors cursor-pointer active-press-icon',
+          'flex items-center justify-center w-8 h-8 rounded-full bg-surface border transition cursor-pointer active-press-icon',
           isErrorStatus
             ? 'border-danger/40 hover:border-danger'
             : 'border-primary/40 hover:border-primary'

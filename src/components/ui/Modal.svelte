@@ -33,7 +33,7 @@ function modalExit(node: Element) {
   if (node instanceof HTMLDialogElement && node.open) {
     node.close();
   }
-  return { duration: ANIMATION_SPEED.FADE_NORMAL };
+  return { duration: ANIMATION_SPEED.FADE_FAST };
 }
 
 const dialogStyles =
@@ -57,7 +57,7 @@ const titleClass = 'text-xl font-bold tracking-tight text-text m-0';
         <button
           type="button"
           onclick={onClose}
-          class="p-1.5 text-text-dim hover:text-text hover:bg-bg rounded-lg transition-colors cursor-pointer active-press-icon"
+          class="p-1.5 text-text-dim hover:text-text hover:bg-bg rounded-lg transition cursor-pointer active-press-icon"
           {@attach tooltip(MESSAGES.UI.CANCEL)}
         >
           <Icon name="x" class="w-5 h-5" />

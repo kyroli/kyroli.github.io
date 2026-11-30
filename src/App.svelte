@@ -1,6 +1,8 @@
 <script lang="ts">
 import { onMount } from 'svelte';
-import { fade } from 'svelte/transition';
+import { cubicOut } from 'svelte/easing';
+import { prefersReducedMotion } from 'svelte/motion';
+import { fade, fly } from 'svelte/transition';
 import { ANIMATION_SPEED } from '$lib/constants';
 import { appState } from '$lib/core/app.svelte';
 import { dataState } from '$lib/core/data.svelte';
@@ -151,7 +153,12 @@ const toastClass = $derived(
       <div
         {@attach promoteToTopLayer}
         popover="manual"
-        transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
+        in:fly={{
+          y: prefersReducedMotion.current ? 0 : 10,
+          duration: ANIMATION_SPEED.FADE_NORMAL,
+          easing: cubicOut
+        }}
+        out:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
         class="fixed inset-auto bottom-10 left-1/2 -translate-x-1/2 w-full max-w-sm px-4 py-0 m-0 pointer-events-none bg-transparent border-none outline-none overflow-visible"
       >
         <div

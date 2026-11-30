@@ -10,8 +10,8 @@ import Icon from '../ui/Icon.svelte';
 
 let { site, groupId }: { site: Site; groupId: string } = $props();
 
-const baseClass = `${UI_CONSTANTS.CARD_HEIGHT} p-4 flex items-center gap-4 border rounded-xl relative overflow-hidden group transition-all duration-200 active-press bg-surface`;
-const imgClass = 'w-full h-full object-contain pointer-events-none transition-all duration-200';
+const baseClass = `${UI_CONSTANTS.CARD_HEIGHT} p-4 flex items-center gap-4 border rounded-xl relative overflow-hidden group transition duration-200 active-press bg-surface`;
+const imgClass = 'w-full h-full object-contain pointer-events-none';
 
 function handleDelete() {
   appState.openConfirm({
@@ -85,7 +85,7 @@ function handleKeyDown(e: KeyboardEvent) {
   {#if appState.isEditMode}
     <button
       type="button"
-      class="absolute -top-2.5 -right-2.5 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all z-20 bg-surface border border-border text-text-dim shadow-sm hover:text-danger hover:border-danger hover:scale-110 active-press-icon"
+      class="absolute -top-2.5 -right-2.5 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition z-20 bg-surface border border-border text-text-dim shadow-sm hover:text-danger hover:border-danger hover:scale-110 active:scale-95"
       onclick={handleDelete}
       {@attach tooltip(MESSAGES.UI.TIP_DELETE_SITE)}
     >

@@ -57,7 +57,6 @@ const MESSAGES_EN = {
     SITE_TITLE_EDIT: 'Edit Site Info',
     SITE_LABEL_NAME: 'Site Title',
     SITE_LABEL_URL: 'URL',
-    SITE_LABEL_GROUP: 'Group',
     SITE_NAME_PLACEHOLDER: 'Site Title (e.g. Google)',
     SITE_URL_PLACEHOLDER: 'URL (e.g. https://www.google.com/)'
   },
@@ -164,7 +163,6 @@ const MESSAGES_ZH = {
     SITE_TITLE_EDIT: '编辑网站信息',
     SITE_LABEL_NAME: '网站名称',
     SITE_LABEL_URL: '网站地址',
-    SITE_LABEL_GROUP: '所属分组',
     SITE_NAME_PLACEHOLDER: '网站名称 (例如: Google)',
     SITE_URL_PLACEHOLDER: '网址 (例如: https://www.google.com/)'
   },

@@ -21,7 +21,7 @@ const logoHref = $derived(
         target={logoHref ? '_blank' : undefined}
         rel={logoHref ? 'noopener noreferrer' : undefined}
         class={[
-          'h-10 flex items-center gap-2.5 transition-opacity',
+          'h-10 flex items-center gap-2.5 transition',
           logoHref ? 'hover:opacity-80 active-press' : 'pointer-events-none'
         ]}
       >

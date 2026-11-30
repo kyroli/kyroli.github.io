@@ -45,14 +45,14 @@ let {
     <div
       inert={!appState.isEditMode}
       class={[
-        'flex items-center gap-2 transition-all duration-200',
+        'flex items-center gap-2 transition duration-200 motion-reduce:translate-x-0',
         appState.isEditMode
           ? 'opacity-100 translate-x-0'
           : 'opacity-0 -translate-x-2 pointer-events-none'
       ]}
     >
       <div
-        class="hidden md:block cursor-grab text-text-dim hover:text-primary active-press-icon transition-all p-2 rounded-lg hover:bg-surface border border-transparent hover:border-border"
+        class="hidden md:block cursor-grab text-text-dim hover:text-primary active-press-icon transition p-2 rounded-lg hover:bg-surface border border-transparent hover:border-border"
         {@attach draggable({ type: 'group', id: group.id })}
         {@attach tooltip(MESSAGES.UI.TIP_DRAG_SORT)}
       >
@@ -62,7 +62,7 @@ let {
       <button
         type="button"
         onclick={() => onDeleteGroup(group.name, group.id)}
-        class="text-text-dim hover:text-danger hover:bg-surface p-2 rounded-lg transition-all cursor-pointer border border-transparent hover:border-border/50 active-press-icon"
+        class="text-text-dim hover:text-danger hover:bg-surface p-2 rounded-lg transition cursor-pointer border border-transparent hover:border-border/50 active-press-icon"
         {@attach tooltip(MESSAGES.UI.TIP_DELETE_GROUP)}
       >
         <Icon name="trash" class="w-5 h-5" />
@@ -101,7 +101,7 @@ let {
         type="button"
         onclick={() => appState.openSiteModal(group.id)}
         class={[
-          'w-full flex flex-col gap-2 items-center justify-center rounded-xl border-2 border-dashed border-border/50 text-text-dim/40 hover:text-primary hover:border-primary/50 hover:bg-surface/50 transition-all cursor-pointer group active-press',
+          'w-full flex flex-col gap-2 items-center justify-center rounded-xl border-2 border-dashed border-border/50 text-text-dim/40 hover:text-primary hover:border-primary/50 hover:bg-surface/50 transition cursor-pointer group active-press',
           UI_CONSTANTS.CARD_HEIGHT
         ]}
         {@attach tooltip(MESSAGES.UI.NEW_SITE)}

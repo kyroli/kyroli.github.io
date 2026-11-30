@@ -30,7 +30,6 @@ const modalTitle = $derived(
 
 let name = $state(untrack(() => site?.name ?? ''));
 let url = $state(untrack(() => site?.url ?? ''));
-let selectedGroupId = $state(untrack(() => groupId));
 let error = $state('');
 
 function handleSave() {
@@ -40,12 +39,7 @@ function handleSave() {
     return;
   }
 
-  if (
-    site &&
-    name.trim() === site.name &&
-    normalizeHttpUrl(url) === site.url &&
-    selectedGroupId === groupId
-  ) {
+  if (site && name.trim() === site.name && normalizeHttpUrl(url) === site.url) {
     onClose();
     return;
   }
@@ -54,8 +48,7 @@ function handleSave() {
     manager.saveSite(groupId, {
       id: siteId,
       name,
-      url,
-      targetGroupId: selectedGroupId
+      url
     });
 
     appState.showToast(MESSAGES.TOAST.SITE_SAVED, 'success');
@@ -101,26 +94,6 @@ const errorBannerClass =
       oninput={() => (error = '')}
       required
     />
-
-    {#if dataState.groups.length > 1}
-      <div class="w-full flex flex-col gap-1.5">
-        <label
-          for="site-group-select"
-          class="text-xs font-bold text-text-dim tracking-wide ml-1 select-none"
-        >
-          {MESSAGES.MODAL.SITE_LABEL_GROUP}
-        </label>
-        <select
-          id="site-group-select"
-          bind:value={selectedGroupId}
-          class="base-select w-full bg-bg border border-border rounded-xl px-4 py-3 text-sm font-bold text-text outline-none transition duration-200 focus-ring cursor-pointer"
-        >
-          {#each dataState.groups as g (g.id)}
-            <option value={g.id}>{g.name}</option>
-          {/each}
-        </select>
-      </div>
-    {/if}
 
     <div class="flex gap-3 pt-2">
       <Button variant="ghost" type="button" onclick={onClose} class="flex-1 text-text-dim">

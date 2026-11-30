@@ -1,5 +1,7 @@
 <script lang="ts">
-import { fade } from 'svelte/transition';
+import { cubicOut } from 'svelte/easing';
+import { prefersReducedMotion } from 'svelte/motion';
+import { fade, scale } from 'svelte/transition';
 import { tooltip } from '$lib/actions/tooltip.svelte';
 import { DEFAULT_ENGINE_ID, SEARCH_ENGINES } from '$lib/config/search';
 import { ANIMATION_SPEED } from '$lib/constants';
@@ -7,13 +9,28 @@ import { appState } from '$lib/core/app.svelte';
 import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
 import type { Site } from '$lib/types';
-import { getDomain, promoteToTopLayer, siteIcon } from '$lib/utils';
+import { getDomain, siteIcon } from '$lib/utils';
 import Icon from '../ui/Icon.svelte';
 
 let search = $state('');
 let inputEl = $state<HTMLInputElement | null>(null);
+let engineMenuEl = $state<HTMLDivElement | null>(null);
 let isFocused = $state(false);
 let selectedIndex = $state(-1);
+
+function popoverEnter(node: Element) {
+  if (node instanceof HTMLElement && !node.matches(':popover-open')) {
+    node.showPopover();
+  }
+  return { duration: 0 };
+}
+
+function popoverExit(node: Element) {
+  if (node instanceof HTMLElement && node.matches(':popover-open')) {
+    node.hidePopover();
+  }
+  return { duration: ANIMATION_SPEED.FADE_FAST };
+}
 
 const activeEngine = $derived(
   SEARCH_ENGINES[appState.currentEngineId] ?? SEARCH_ENGINES[DEFAULT_ENGINE_ID]
@@ -94,18 +111,22 @@ function handleWindowKeydown(e: KeyboardEvent) {
 >
   <div
     style="anchor-name: --search-box;"
-    class="relative flex items-center w-full h-10 rounded-xl transition-all duration-200 bg-surface border border-border shadow-solid hover:border-primary/50 focus-ring group-has-[#search-engine-menu:popover-open]/search:border-primary group-has-[#search-engine-menu:popover-open]/search:shadow-xs"
+    class="relative flex items-center w-full h-10 rounded-xl transition duration-200 bg-surface border border-border shadow-solid hover:border-primary/50 focus-ring group-has-[#search-engine-menu:popover-open]/search:border-primary group-has-[#search-engine-menu:popover-open]/search:shadow-xs"
   >
     <button
       type="button"
       popovertarget="search-engine-menu"
-      class="flex items-center justify-center pl-3 pr-2 h-10 rounded-l-xl text-text-dim hover:text-primary transition-colors cursor-pointer active-press-icon shrink-0 gap-2"
+      class="flex items-center justify-center pl-3 pr-2 h-10 rounded-l-xl text-text-dim hover:text-primary transition cursor-pointer active-press-icon shrink-0 gap-2"
       {@attach tooltip(MESSAGES.UI.TIP_SWITCH_ENGINE)}
     >
       <div class="relative w-5 h-5 overflow-hidden shrink-0 flex items-center justify-center">
         {#key appState.currentEngineId}
           <img
-            in:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+            transition:scale={{
+              start: prefersReducedMotion.current ? 1 : 0.75,
+              duration: ANIMATION_SPEED.FADE_FAST,
+              easing: cubicOut
+            }}
             src={activeEngine.icon}
             alt={activeEngine.name}
             class="absolute inset-0 w-full h-full object-contain dark:invert"
@@ -133,7 +154,10 @@ function handleWindowKeydown(e: KeyboardEvent) {
         name="search"
         autocomplete="off"
         aria-label={activeEngine.placeholder}
-        onfocus={() => (isFocused = true)}
+        onfocus={() => {
+          isFocused = true;
+          if (engineMenuEl?.matches(':popover-open')) engineMenuEl.hidePopover();
+        }}
         onblur={() => (isFocused = false)}
         oninput={() => (selectedIndex = -1)}
         onkeydown={handleInputKeydown}
@@ -145,7 +169,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         <button
           type="submit"
           transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
-          class="mr-1 w-8 h-8 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition-colors active-press-icon cursor-pointer shrink-0"
+          class="mr-1 w-8 h-8 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition active-press-icon cursor-pointer shrink-0"
           {@attach tooltip(MESSAGES.UI.SEARCH)}
         >
           <Icon name="search" class="w-4 h-4" />
@@ -156,8 +180,9 @@ function handleWindowKeydown(e: KeyboardEvent) {
 
   {#if isFocused && matchedSites.length > 0}
     <div
-      {@attach promoteToTopLayer}
       popover="manual"
+      in:popoverEnter
+      out:popoverExit
       class="dropdown-popover search-results-popover p-2 bg-surface border border-border rounded-xl shadow-float overflow-hidden"
     >
       {#each matchedSites as item, idx (item.site.id)}
@@ -168,7 +193,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
           onclick={() => openSite(item.site.url)}
           onmouseenter={() => (selectedIndex = idx)}
           class={[
-            'flex items-center gap-3 px-3 py-2 rounded-lg text-left w-full transition-colors duration-150 cursor-pointer active-press',
+            'flex items-center gap-3 px-3 py-2 rounded-lg text-left w-full transition duration-150 cursor-pointer active-press',
             selectedIndex === idx ? 'bg-bg' : 'hover:bg-bg'
           ]}
         >
@@ -209,6 +234,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
   {/if}
 
   <div
+    bind:this={engineMenuEl}
     id="search-engine-menu"
     popover="auto"
     class="dropdown-popover engine-popover p-2 w-48 bg-surface border border-border rounded-xl shadow-float overflow-visible"
@@ -220,7 +246,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         popovertargetaction="hide"
         aria-current={appState.currentEngineId === engine.id ? 'true' : undefined}
         onclick={() => appState.setEngine(engine.id)}
-        class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-bold transition-colors duration-200 w-full text-left text-text hover:bg-bg cursor-pointer active-press-icon"
+        class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-bold transition duration-200 w-full text-left text-text hover:bg-bg cursor-pointer active-press"
       >
         <img src={engine.icon} alt={engine.name} class="w-4 h-4 object-contain dark:invert">
         <span class="flex-1">{engine.name}</span>

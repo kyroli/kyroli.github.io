@@ -1,5 +1,7 @@
 <script lang="ts">
-import { fade } from 'svelte/transition';
+import { cubicOut } from 'svelte/easing';
+import { prefersReducedMotion } from 'svelte/motion';
+import { fade, scale } from 'svelte/transition';
 import { tooltipState } from '$lib/actions/tooltip.svelte';
 import { ANIMATION_SPEED } from '$lib/constants';
 import { promoteToTopLayer } from '$lib/utils';
@@ -14,7 +16,12 @@ import { promoteToTopLayer } from '$lib/utils';
       ontoggle={(e) => {
         if (e.newState === 'closed') tooltipState.hide(e.currentTarget.style.positionAnchor);
       }}
-      transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+      in:scale|global={{
+        start: prefersReducedMotion.current ? 1 : 0.96,
+        duration: ANIMATION_SPEED.FADE_FAST,
+        easing: cubicOut
+      }}
+      out:fade|global={{ duration: ANIMATION_SPEED.FADE_EXIT_TOOLTIP }}
       class="tooltip-popover fixed p-0 border-none outline-none bg-transparent pointer-events-none overflow-visible"
       style:position-anchor={tooltipState.current.anchorName}
     >

@@ -51,7 +51,6 @@ export function tooltip(msg?: string | null): Attachment<HTMLElement> {
     const tooltipId = `--tooltip-anchor-${++tooltipIdCounter}`;
     let hoverTimeout: ReturnType<typeof setTimeout> | undefined;
 
-    // Register the element as an anchor
     const prevAnchor = element.style.anchorName;
     element.style.anchorName = prevAnchor ? `${prevAnchor}, ${tooltipId}` : tooltipId;
 
@@ -61,6 +60,10 @@ export function tooltip(msg?: string | null): Attachment<HTMLElement> {
     };
 
     const onMouseEnter = () => {
+      const popoverTargetId = element.getAttribute('popovertarget');
+      if (popoverTargetId && document.getElementById(popoverTargetId)?.matches(':popover-open')) {
+        return;
+      }
       clearTimeout(hoverTimeout);
       hoverTimeout = setTimeout(() => tooltipState.show(msg, tooltipId), TOOLTIP_DELAY);
     };

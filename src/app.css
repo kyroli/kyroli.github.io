@@ -22,6 +22,8 @@
   --tracking-normal: 0em;
   --tracking-wide: 0.02em;
   --tracking-widest: 0.08em;
+
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @utility active-press {
@@ -36,6 +38,8 @@
 
 @layer base {
   :root {
+    --duration-in: 220ms;
+    --duration-out: 140ms;
     -webkit-font-smoothing: antialiased;
     font-size-adjust: from-font;
     color-scheme: light;
@@ -103,47 +107,6 @@
       border-color: var(--color-border);
     }
   }
-
-  .base-select,
-  .base-select::picker(select) {
-    appearance: base-select;
-  }
-
-  .base-select::picker(select) {
-    inline-size: anchor-size(width);
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-    border-radius: 0.75rem;
-    padding: 0.375rem;
-    box-shadow: var(--shadow-float);
-    margin-block-start: 0.375rem;
-  }
-
-  .base-select::picker-icon {
-    transition: rotate 0.2s ease;
-  }
-
-  .base-select:open::picker-icon {
-    rotate: 180deg;
-  }
-
-  .base-select option {
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .base-select option:hover,
-  .base-select option:focus-visible {
-    background-color: var(--color-bg);
-  }
-
-  .base-select option::checkmark {
-    color: var(--color-primary);
-  }
 }
 
 @utility shimmer {
@@ -187,6 +150,7 @@
   position-area: block-start;
   position-try-fallbacks: flip-block;
   margin-block-end: 8px;
+  transform-origin: center;
 }
 
 @utility dropdown-popover {
@@ -194,30 +158,46 @@
   margin: 0;
   position-try-fallbacks: flip-block;
   margin-block-start: 8px;
-  transition:
-    opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1),
-    display 0.15s allow-discrete,
-    overlay 0.15s allow-discrete;
+  transform-origin: top center;
+  flex-direction: column;
+  gap: 0.25rem;
   opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-out) var(--ease-smooth),
+    transform var(--duration-out) var(--ease-smooth),
+    display var(--duration-out),
+    overlay var(--duration-out);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(-2px) scale(0.99);
+  }
 
   &:popover-open {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
     opacity: 1;
-    transform: translateY(0) scale(1);
+    pointer-events: auto;
+    transition-duration: var(--duration-in);
 
     @starting-style {
       opacity: 0;
-      transform: translateY(-4px) scale(0.98);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(0) scale(1);
+
+      @starting-style {
+        transform: translateY(-4px) scale(0.97);
+      }
     }
   }
 }
 
 @utility engine-popover {
+  position-anchor: --search-box;
   position-area: block-end span-inline-end;
+  transform-origin: top left;
 }
 
 @utility search-results-popover {
@@ -227,34 +207,47 @@
 }
 
 @utility modal-dialog {
-  transition:
-    opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    display 0.2s allow-discrete,
-    overlay 0.2s allow-discrete;
   opacity: 0;
-  transform: scale(0.98);
+  transition:
+    opacity var(--duration-out) var(--ease-smooth),
+    transform var(--duration-out) var(--ease-smooth),
+    display var(--duration-out),
+    overlay var(--duration-out);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.97);
+  }
 
   &[open] {
     opacity: 1;
-    transform: scale(1);
+    transition-duration: var(--duration-in);
 
     @starting-style {
       opacity: 0;
-      transform: scale(0.98);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scale(1);
+
+      @starting-style {
+        transform: scale(0.96);
+      }
     }
   }
 
   &::backdrop {
-    transition:
-      opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-      display 0.2s allow-discrete,
-      overlay 0.2s allow-discrete;
     opacity: 0;
+    transition:
+      opacity var(--duration-out) var(--ease-smooth),
+      display var(--duration-out),
+      overlay var(--duration-out);
+    transition-behavior: allow-discrete;
   }
 
   &[open]::backdrop {
     opacity: 1;
+    transition-duration: var(--duration-in);
 
     @starting-style {
       opacity: 0;
@@ -263,24 +256,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-in: 100ms;
+    --duration-out: 100ms;
+  }
   html {
     scroll-behavior: auto;
   }
   .shimmer {
     animation: none;
-  }
-  .base-select::picker-icon {
-    transition: none;
-  }
-  .dropdown-popover,
-  .modal-dialog,
-  .modal-dialog::backdrop {
-    transition-duration: 0.1s;
-  }
-  .dropdown-popover,
-  .dropdown-popover:popover-open,
-  .modal-dialog,
-  .modal-dialog[open] {
-    transform: none;
   }
 }

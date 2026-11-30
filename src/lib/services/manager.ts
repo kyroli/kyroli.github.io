@@ -60,10 +60,7 @@ class DataManager {
     }
   }
 
-  saveSite(
-    groupId: string,
-    siteData: { id?: string; name: string; url: string; targetGroupId?: string }
-  ) {
+  saveSite(groupId: string, siteData: { id?: string; name: string; url: string }) {
     const cleanName = siteData.name.trim();
     const cleanUrl = normalizeHttpUrl(siteData.url);
     if (!cleanName || !cleanUrl) throw new Error(MESSAGES.TOAST.SITE_INFO_REQUIRED);
@@ -77,25 +74,16 @@ class DataManager {
     const group = dataState.groups.find((g) => g.id === groupId);
     if (!group) throw new Error(MESSAGES.TOAST.GROUP_NOT_FOUND);
 
-    const destGroup =
-      (siteData.targetGroupId
-        ? dataState.groups.find((g) => g.id === siteData.targetGroupId)
-        : undefined) ?? group;
-
     if (siteData.id) {
       const siteIndex = group.sites.findIndex((s) => s.id === siteData.id);
       if (siteIndex !== -1) {
         const site = group.sites[siteIndex];
         site.name = cleanName;
         site.url = cleanUrl;
-        if (destGroup !== group) {
-          group.sites.splice(siteIndex, 1);
-          destGroup.sites.push(site);
-        }
         dataState.markDirty();
       }
     } else {
-      destGroup.sites.push({
+      group.sites.push({
         id: crypto.randomUUID(),
         name: cleanName,
         url: cleanUrl
