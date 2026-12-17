@@ -107,7 +107,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <div
-  class="group/search relative w-full col-span-2 md:col-span-1 md:w-full md:max-w-[640px] lg:max-w-[720px] justify-self-center order-last md:order-none"
+  class="group/search relative w-full col-span-2 md:col-span-1 md:w-full md:max-w-[640px] lg:max-w-[720px] justify-self-center order-last md:order-0"
 >
   <div
     style="anchor-name: --search-box;"

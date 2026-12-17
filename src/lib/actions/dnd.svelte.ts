@@ -53,8 +53,6 @@ class DndEngine {
   #ghostEl: HTMLElement | null = null;
   #dragNode: HTMLElement | null = null;
   #pointerId: number | null = null;
-  // Non-reactive active flag because Svelte 5 effect teardowns read pre-batch $state values.
-  #active = false;
   #needsSnapshot = false;
   #rafId: number | null = null;
   #hasDraggedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -143,7 +141,6 @@ class DndEngine {
     this.#captureSnapshots();
     this.#createGhost(this.#dragNode);
 
-    this.#active = true;
     this.isDragging = true;
     this.hasDragged = true;
 
@@ -459,7 +456,6 @@ class DndEngine {
   };
 
   #reset() {
-    this.#active = false;
     this.#needsSnapshot = false;
     this.isDragging = false;
     clearTimeout(this.#hasDraggedTimer);
@@ -557,7 +553,7 @@ class DndEngine {
   }
 
   isPendingFor(node: HTMLElement): boolean {
-    return this.#dragNode === node && !this.#active;
+    return this.#dragNode === node && !$state.eager(this.isDragging);
   }
 }
 
@@ -593,7 +589,7 @@ export function draggable(params: { type: 'group' | 'site'; id: string }): Attac
     ];
 
     return () => {
-      if (!appState.isEditMode || dndState.isPendingFor(element)) {
+      if (!$state.eager(appState.isEditMode) || dndState.isPendingFor(element)) {
         dndState.cancel();
       }
       element.style.cursor = '';
