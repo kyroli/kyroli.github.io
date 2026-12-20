@@ -5,8 +5,8 @@ export const UI_CONSTANTS = {
 
 export const ANIMATION_SPEED = {
   FADE_EXIT_TOOLTIP: 60,
-  FADE_FAST: 140,
+  FADE_FAST: 145,
   FADE_NORMAL: 220,
-  FADE_SLOW: 300,
-  FLIP: 300
+  FADE_SLOW: 315,
+  FLIP: 355
 } as const;

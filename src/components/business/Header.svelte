@@ -3,7 +3,6 @@ import { appState } from '$lib/core/app.svelte';
 import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
 import HeaderControls from './HeaderControls.svelte';
-
 import SearchBar from './SearchBar.svelte';
 
 const logoHref = $derived(
@@ -13,7 +12,7 @@ const logoHref = $derived(
 );
 </script>
 
-<div class="w-full mt-8 mb-8 relative">
+<div class="w-full mt-6 mb-6 sm:mt-8 sm:mb-8 relative">
   <header class="w-full grid grid-cols-2 md:grid-cols-[auto_1fr_auto] items-center gap-4">
     <div class="justify-self-start flex min-w-0">
       <a
@@ -21,8 +20,8 @@ const logoHref = $derived(
         target={logoHref ? '_blank' : undefined}
         rel={logoHref ? 'noopener noreferrer' : undefined}
         class={[
-          'h-10 flex items-center gap-2.5 transition',
-          logoHref ? 'hover:opacity-80 active-press' : 'pointer-events-none'
+          'relative h-10 px-2 -ml-2 flex items-center gap-2.5 m3-state m3-morph-pill',
+          logoHref ? '' : 'pointer-events-none'
         ]}
       >
         <svg
@@ -41,7 +40,7 @@ const logoHref = $derived(
           />
           <path d="M4.0 11.45A10.1 3.75-24 1 0 18.35 5.75A9.75 3.05-24 1 1 4.0 11.45Z" />
         </svg>
-        <h1 class="font-bold text-xl tracking-tight text-text leading-none">
+        <h1 class="font-semibold text-[22px] tracking-tight text-on-surface leading-none">
           {MESSAGES.UI.APP_NAME}
         </h1>
       </a>

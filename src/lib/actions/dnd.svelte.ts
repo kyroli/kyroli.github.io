@@ -531,7 +531,8 @@ class DndEngine {
       overflow: 'visible',
       pointerEvents: 'none',
       transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
-      boxShadow: '0 20px 40px -5px rgb(0 0 0 / 0.3)',
+      borderRadius: '16px',
+      boxShadow: '0 8px 24px -4px rgb(0 0 0 / 0.22), 0 2px 6px -1px rgb(0 0 0 / 0.14)',
       transition: 'none',
       opacity: '0.9',
       willChange: 'transform'

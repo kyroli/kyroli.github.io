@@ -3,43 +3,88 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-primary: light-dark(oklch(65% 0.2 30), oklch(55% 0.2 30));
-  --color-bg: light-dark(oklch(96.7% 0.001 286.4), oklch(14.1% 0.005 285.8));
-  --color-surface: light-dark(oklch(100% 0 0), oklch(18.3% 0.004 286));
-  --color-border: light-dark(oklch(92% 0.004 286.3), oklch(100% 0 0 / 0.15));
-  --color-text: light-dark(oklch(21% 0.006 285.9), oklch(98.5% 0 0));
-  --color-text-dim: light-dark(oklch(55.2% 0.016 285.9), oklch(70.5% 0.015 286.1));
-  --color-icon-bg: light-dark(oklch(98.5% 0 0), oklch(27.4% 0.006 286));
-  --color-danger: light-dark(oklch(57.7% 0.245 27.3), oklch(63.7% 0.237 25.3));
-  --shadow-solid: 0 1px 2px 0 light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.2));
-  --shadow-float:
-    0 10px 30px -5px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4)),
-    0 4px 6px -2px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.2));
+  /* Material 3 Expressive — Neutral Zinc matte surfaces + Coral-Orange accent */
+  --color-primary: light-dark(#cc3c0d, #ff9476);
+  --color-on-primary: light-dark(#ffffff, #4d0f00);
+  --color-primary-container: light-dark(#ffe2da, #5c1c09);
+  --color-on-primary-container: light-dark(#731b00, #ffe2da);
 
+  --color-secondary-container: light-dark(#e4e4e7, #2e2e33);
+  --color-on-secondary-container: light-dark(#18181b, #f4f4f5);
+
+  --color-error: light-dark(#ba1a1a, #ffb4ab);
+  --color-on-error: light-dark(#ffffff, #690005);
+  --color-error-container: light-dark(#ffdad6, #8a0008);
+  --color-on-error-container: light-dark(#710005, #ffe2de);
+
+  --color-surface: light-dark(#f4f4f5, #0f0f11);
+  --color-surface-container-lowest: light-dark(#ffffff, #09090b);
+  --color-surface-container-low: light-dark(#fafafa, #161618);
+  --color-surface-container: light-dark(#ffffff, #1a1a1d);
+  --color-surface-container-high: light-dark(#e8e8ec, #232327);
+  --color-surface-container-highest: light-dark(#dedee3, #2d2d32);
+  --color-surface-overlay: light-dark(#ffffff, #232327);
+
+  --color-on-surface: light-dark(#18181b, #f4f4f5);
+  --color-on-surface-variant: light-dark(#52525b, #a1a1aa);
+  --color-outline: light-dark(#71717a, #71717a);
+  --color-outline-variant: light-dark(#d4d4d8, #323238);
+
+  --color-inverse-surface: light-dark(#27272a, #f4f4f5);
+  --color-inverse-on-surface: light-dark(#f4f4f5, #18181b);
+  --color-icon-container: light-dark(#f4f4f5, #27272a);
+
+  /* Elevation shadows */
+  --shadow-level-1: 0 1px 2px 0 rgb(0 0 0 / 0.12), 0 1px 3px 1px rgb(0 0 0 / 0.06);
+  --shadow-level-2: 0 1px 2px 0 rgb(0 0 0 / 0.14), 0 2px 6px 2px rgb(0 0 0 / 0.08);
+  --shadow-level-3: 0 4px 8px 3px rgb(0 0 0 / 0.12), 0 1px 3px 0 rgb(0 0 0 / 0.16);
+
+  /* System font stacks */
   --font-sans: "Segoe UI", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", monospace;
 
-  --tracking-normal: 0em;
-  --tracking-wide: 0.02em;
   --tracking-widest: 0.08em;
-
-  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@utility active-press {
-  @apply active:scale-[0.98];
-}
-@utility active-press-icon {
-  @apply active:scale-95;
-}
-@utility focus-ring {
-  @apply focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20;
 }
 
 @layer base {
   :root {
-    --duration-in: 220ms;
-    --duration-out: 140ms;
+    /* M3 Expressive motion physics */
+    --duration-spring-fast-spatial: 355ms;
+    --ease-spring-fast-spatial: linear(
+      0,
+      0.244,
+      0.648,
+      0.943,
+      1.075,
+      1.092,
+      1.06,
+      1.023,
+      1,
+      0.992,
+      0.992,
+      0.995,
+      1
+    );
+    --duration-spring-default-spatial: 425ms;
+    --ease-spring-default-spatial: linear(
+      0,
+      0.164,
+      0.45,
+      0.698,
+      0.864,
+      0.956,
+      0.999,
+      1.014,
+      1.015,
+      1.011,
+      1.007,
+      1.003,
+      1
+    );
+    --duration-spring-fast-effects: 145ms;
+    --duration-spring-default-effects: 220ms;
+    --ease-effects: cubic-bezier(0.2, 0, 0, 1);
+
     -webkit-font-smoothing: antialiased;
     font-size-adjust: from-font;
     color-scheme: light;
@@ -61,8 +106,8 @@
 
   body {
     min-height: 100dvh;
-    background-color: var(--color-bg);
-    color: var(--color-text);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
     font-family: var(--font-sans);
     line-height: 1.5;
     position: relative;
@@ -99,22 +144,73 @@
   }
 
   .catalog-sticky-bar {
+    background-color: var(--color-surface);
     border-color: transparent;
+    transition:
+      background-color var(--duration-spring-default-effects) var(--ease-effects),
+      border-color var(--duration-spring-default-effects) var(--ease-effects),
+      box-shadow var(--duration-spring-default-effects) var(--ease-effects);
   }
 
   @container catalog-nav scroll-state(stuck: top) {
     .catalog-sticky-bar {
-      border-color: var(--color-border);
+      background-color: color-mix(in oklab, var(--color-surface-container) 94%, transparent);
+      border-color: color-mix(in oklab, var(--color-outline-variant) 50%, transparent);
+      box-shadow: var(--shadow-level-1);
     }
+  }
+}
+
+/* State layer overlay (caller provides positioning) */
+@utility m3-state {
+  --state-color: currentColor;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background-color: var(--state-color);
+    opacity: 0;
+    transition: opacity var(--duration-spring-fast-effects) var(--ease-effects);
+  }
+
+  &:hover:not(:disabled)::before {
+    opacity: 0.08;
+  }
+
+  &:focus-visible:not(:disabled)::before {
+    opacity: 0.1;
+  }
+
+  &:active:not(:disabled)::before {
+    opacity: 0.12;
+  }
+}
+
+/* Card shape morph (16px -> 12px pressed) */
+@utility m3-morph-card {
+  border-radius: 16px;
+  transition:
+    border-radius var(--duration-spring-fast-spatial) var(--ease-spring-fast-spatial),
+    transform var(--duration-spring-fast-spatial) var(--ease-spring-fast-spatial),
+    background-color var(--duration-spring-fast-effects) var(--ease-effects),
+    border-color var(--duration-spring-fast-effects) var(--ease-effects),
+    box-shadow var(--duration-spring-fast-effects) var(--ease-effects);
+
+  &:active {
+    border-radius: 12px;
+    transform: scale(0.985);
   }
 }
 
 @utility shimmer {
   background: linear-gradient(
     90deg,
-    var(--color-border) 25%,
-    var(--color-bg) 50%,
-    var(--color-border) 75%
+    var(--color-surface-container-high) 25%,
+    var(--color-surface-container-low) 50%,
+    var(--color-surface-container-high) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite linear;
@@ -130,12 +226,10 @@
 }
 
 @utility tap-target {
-  position: relative;
-
   &::after {
     content: "";
     position: absolute;
-    inset: -6px;
+    inset: -4px;
     cursor: inherit;
   }
 }
@@ -160,25 +254,30 @@
   margin-block-start: 8px;
   transform-origin: top center;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.125rem;
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity var(--duration-out) var(--ease-smooth),
-    transform var(--duration-out) var(--ease-smooth),
-    display var(--duration-out),
-    overlay var(--duration-out);
+    opacity var(--duration-spring-fast-effects) var(--ease-effects),
+    transform var(--duration-spring-fast-effects) var(--ease-effects),
+    display var(--duration-spring-fast-effects),
+    overlay var(--duration-spring-fast-effects);
   transition-behavior: allow-discrete;
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(-2px) scale(0.99);
+    transform: translateY(-4px) scale(0.98);
   }
 
   &:popover-open {
     display: flex;
     opacity: 1;
     pointer-events: auto;
-    transition-duration: var(--duration-in);
+    transition:
+      opacity var(--duration-spring-default-effects) var(--ease-effects),
+      transform var(--duration-spring-default-spatial) var(--ease-spring-default-spatial),
+      display var(--duration-spring-default-spatial),
+      overlay var(--duration-spring-default-spatial);
+    transition-behavior: allow-discrete;
 
     @starting-style {
       opacity: 0;
@@ -188,7 +287,7 @@
       transform: translateY(0) scale(1);
 
       @starting-style {
-        transform: translateY(-4px) scale(0.97);
+        transform: translateY(-6px) scale(0.96);
       }
     }
   }
@@ -209,29 +308,34 @@
 @utility modal-dialog {
   opacity: 0;
   transition:
-    opacity var(--duration-out) var(--ease-smooth),
-    transform var(--duration-out) var(--ease-smooth),
-    display var(--duration-out),
-    overlay var(--duration-out);
+    opacity var(--duration-spring-fast-effects) var(--ease-effects),
+    transform var(--duration-spring-fast-effects) var(--ease-effects),
+    display var(--duration-spring-fast-effects),
+    overlay var(--duration-spring-fast-effects);
   transition-behavior: allow-discrete;
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: scale(0.97);
+    transform: translateY(8px) scale(0.96);
   }
 
   &[open] {
     opacity: 1;
-    transition-duration: var(--duration-in);
+    transition:
+      opacity var(--duration-spring-default-effects) var(--ease-effects),
+      transform var(--duration-spring-default-spatial) var(--ease-spring-default-spatial),
+      display var(--duration-spring-default-spatial),
+      overlay var(--duration-spring-default-spatial);
+    transition-behavior: allow-discrete;
 
     @starting-style {
       opacity: 0;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      transform: scale(1);
+      transform: translateY(0) scale(1);
 
       @starting-style {
-        transform: scale(0.96);
+        transform: translateY(12px) scale(0.94);
       }
     }
   }
@@ -239,15 +343,19 @@
   &::backdrop {
     opacity: 0;
     transition:
-      opacity var(--duration-out) var(--ease-smooth),
-      display var(--duration-out),
-      overlay var(--duration-out);
+      opacity var(--duration-spring-fast-effects) var(--ease-effects),
+      display var(--duration-spring-fast-effects),
+      overlay var(--duration-spring-fast-effects);
     transition-behavior: allow-discrete;
   }
 
   &[open]::backdrop {
     opacity: 1;
-    transition-duration: var(--duration-in);
+    transition:
+      opacity var(--duration-spring-default-effects) var(--ease-effects),
+      display var(--duration-spring-default-effects),
+      overlay var(--duration-spring-default-effects);
+    transition-behavior: allow-discrete;
 
     @starting-style {
       opacity: 0;
@@ -255,15 +363,78 @@
   }
 }
 
+/* Pill shape morph (20px -> 8px pressed; finite px for smooth interpolation) */
+@utility m3-morph-pill {
+  border-radius: 20px;
+  transition:
+    border-radius var(--duration-spring-fast-spatial) var(--ease-spring-fast-spatial),
+    scale var(--duration-spring-fast-spatial) var(--ease-spring-fast-spatial),
+    background-color var(--duration-spring-fast-effects) var(--ease-effects),
+    color var(--duration-spring-fast-effects) var(--ease-effects),
+    border-color var(--duration-spring-fast-effects) var(--ease-effects),
+    box-shadow var(--duration-spring-fast-effects) var(--ease-effects);
+
+  &:active:not(:disabled) {
+    border-radius: 8px;
+  }
+}
+
+/* Connected button group (2px gap, 20px outer, 8px inner/pressed) */
+@layer utilities {
+  .m3-connected-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    & > button,
+    & > * > button {
+      border-radius: 8px;
+    }
+
+    & > button:first-child,
+    & > :first-child > button {
+      border-start-start-radius: 20px;
+      border-end-start-radius: 20px;
+    }
+
+    & > button:last-child,
+    & > :last-child > button {
+      border-start-end-radius: 20px;
+      border-end-end-radius: 20px;
+    }
+
+    & > button:active:not(:disabled),
+    & > * > button:active:not(:disabled) {
+      border-radius: 8px;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-in: 100ms;
-    --duration-out: 100ms;
+    --duration-spring-fast-spatial: 100ms;
+    --duration-spring-default-spatial: 100ms;
+    --duration-spring-fast-effects: 100ms;
+    --duration-spring-default-effects: 100ms;
+    --ease-spring-fast-spatial: ease-out;
+    --ease-spring-default-spatial: ease-out;
+    --ease-effects: ease-out;
   }
   html {
     scroll-behavior: auto;
   }
   .shimmer {
     animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .m3-morph-card,
+  .m3-morph-pill,
+  .modal-dialog,
+  .dropdown-popover,
+  .tooltip-popover > div,
+  .search-bar-shell {
+    border: 1px solid CanvasText;
   }
 }

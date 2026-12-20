@@ -102,6 +102,14 @@ function handleWindowKeydown(e: KeyboardEvent) {
     inputEl?.select();
   }
 }
+const shellClass =
+  'search-bar-shell relative flex items-center w-full h-12 rounded-full bg-surface-container-high transition-[background-color,box-shadow] duration-150 hover:bg-surface-container-highest focus-within:bg-surface-container focus-within:ring-2 focus-within:ring-primary/50 focus-within:shadow-level-1 group-has-[#search-engine-menu:popover-open]/search:bg-surface-container group-has-[#search-engine-menu:popover-open]/search:ring-2 group-has-[#search-engine-menu:popover-open]/search:ring-primary/50';
+const engineBtnClass =
+  'relative ml-1.5 px-2.5 h-9 flex items-center justify-center gap-1.5 text-on-surface-variant hover:text-on-surface m3-state m3-morph-pill cursor-pointer shrink-0';
+const submitBtnClass =
+  'relative mr-1.5 w-9 h-9 flex items-center justify-center bg-primary-container text-on-primary-container m3-state m3-morph-pill cursor-pointer shrink-0';
+const popoverSurfaceClass =
+  'dropdown-popover p-1.5 bg-surface-overlay ring-1 ring-outline-variant/40 rounded-2xl shadow-level-2';
 </script>
 
 <svelte:window onkeydown={handleWindowKeydown} />
@@ -109,14 +117,11 @@ function handleWindowKeydown(e: KeyboardEvent) {
 <div
   class="group/search relative w-full col-span-2 md:col-span-1 md:w-full md:max-w-[640px] lg:max-w-[720px] justify-self-center order-last md:order-0"
 >
-  <div
-    style="anchor-name: --search-box;"
-    class="relative flex items-center w-full h-10 rounded-xl transition duration-200 bg-surface border border-border shadow-solid hover:border-primary/50 focus-ring group-has-[#search-engine-menu:popover-open]/search:border-primary group-has-[#search-engine-menu:popover-open]/search:shadow-xs"
-  >
+  <div style="anchor-name: --search-box;" class={shellClass}>
     <button
       type="button"
       popovertarget="search-engine-menu"
-      class="flex items-center justify-center pl-3 pr-2 h-10 rounded-l-xl text-text-dim hover:text-primary transition cursor-pointer active-press-icon shrink-0 gap-2"
+      class={engineBtnClass}
       {@attach tooltip(MESSAGES.UI.TIP_SWITCH_ENGINE)}
     >
       <div class="relative w-5 h-5 overflow-hidden shrink-0 flex items-center justify-center">
@@ -134,11 +139,11 @@ function handleWindowKeydown(e: KeyboardEvent) {
         {/key}
       </div>
       <div
-        class="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-t-[3px] border-t-current opacity-50 transition-transform duration-200 group-has-[#search-engine-menu:popover-open]/search:rotate-180"
+        class="w-0 h-0 border-l-[3.5px] border-l-transparent border-r-[3.5px] border-r-transparent border-t-[3.5px] border-t-current opacity-65 transition-transform duration-200 group-has-[#search-engine-menu:popover-open]/search:rotate-180"
       ></div>
     </button>
 
-    <div class="h-5 w-px bg-border/60 shrink-0"></div>
+    <div class="h-5 w-px bg-outline-variant/60 mx-1 shrink-0"></div>
 
     <form
       onsubmit={(e) => {
@@ -161,7 +166,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         onblur={() => (isFocused = false)}
         oninput={() => (selectedIndex = -1)}
         onkeydown={handleInputKeydown}
-        class="w-full h-full bg-transparent border-none outline-none pl-3 pr-2 text-sm text-text placeholder:text-text-dim/60"
+        class="w-full h-full bg-transparent border-none outline-none pl-2 pr-2 text-[15px] text-on-surface placeholder:text-on-surface-variant/75"
         placeholder={activeEngine.placeholder}
       >
 
@@ -169,7 +174,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         <button
           type="submit"
           transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
-          class="mr-1 w-8 h-8 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition active-press-icon cursor-pointer shrink-0"
+          class={submitBtnClass}
           {@attach tooltip(MESSAGES.UI.SEARCH)}
         >
           <Icon name="search" class="w-4 h-4" />
@@ -183,7 +188,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
       popover="manual"
       in:popoverEnter
       out:popoverExit
-      class="dropdown-popover search-results-popover p-2 bg-surface border border-border rounded-xl shadow-float overflow-hidden"
+      class={[popoverSurfaceClass, 'search-results-popover overflow-hidden']}
     >
       {#each matchedSites as item, idx (item.site.id)}
         <button
@@ -193,12 +198,14 @@ function handleWindowKeydown(e: KeyboardEvent) {
           onclick={() => openSite(item.site.url)}
           onmouseenter={() => (selectedIndex = idx)}
           class={[
-            'flex items-center gap-3 px-3 py-2 rounded-lg text-left w-full transition duration-150 cursor-pointer active-press',
-            selectedIndex === idx ? 'bg-bg' : 'hover:bg-bg'
+            'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-left w-full m3-state transition-colors duration-150 cursor-pointer',
+            selectedIndex === idx
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'text-on-surface'
           ]}
         >
           <div
-            class="shrink-0 w-7 h-7 rounded-lg bg-icon-bg flex items-center justify-center overflow-hidden border border-border/50 p-1.5"
+            class="relative z-10 shrink-0 w-8 h-8 rounded-lg bg-icon-container flex items-center justify-center overflow-hidden p-1.5"
           >
             <img
               {@attach siteIcon(item.site.url)}
@@ -208,23 +215,21 @@ function handleWindowKeydown(e: KeyboardEvent) {
           </div>
 
           <div class="flex flex-col min-w-0 flex-1">
-            <span
-              class={[
-                'text-sm font-bold truncate leading-tight',
-                selectedIndex === idx ? 'text-primary' : 'text-text'
-              ]}
-            >
+            <span class="text-sm font-semibold truncate leading-snug">
               {item.site.name}
             </span>
-            <span
-              class="text-[10px] font-bold font-mono text-text-dim/70 truncate leading-tight tracking-widest uppercase"
-            >
+            <span class="text-[11px] font-medium font-mono truncate leading-tight opacity-75">
               {item.hostname}
             </span>
           </div>
 
           <span
-            class="text-[10px] font-bold uppercase tracking-wider text-text-dim/60 px-2 py-0.5 rounded-md bg-bg shrink-0"
+            class={[
+              'text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0',
+              selectedIndex === idx
+                ? 'bg-surface/35 text-on-secondary-container'
+                : 'bg-surface-container-high text-on-surface-variant'
+            ]}
           >
             {item.groupName}
           </span>
@@ -237,21 +242,31 @@ function handleWindowKeydown(e: KeyboardEvent) {
     bind:this={engineMenuEl}
     id="search-engine-menu"
     popover="auto"
-    class="dropdown-popover engine-popover p-2 w-48 bg-surface border border-border rounded-xl shadow-float overflow-visible"
+    class={[popoverSurfaceClass, 'engine-popover w-52 overflow-visible']}
   >
     {#each Object.values(SEARCH_ENGINES) as engine}
+      {@const isActive = appState.currentEngineId === engine.id}
       <button
         type="button"
         popovertarget="search-engine-menu"
         popovertargetaction="hide"
-        aria-current={appState.currentEngineId === engine.id ? 'true' : undefined}
+        aria-current={isActive ? 'true' : undefined}
         onclick={() => appState.setEngine(engine.id)}
-        class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-bold transition duration-200 w-full text-left text-text hover:bg-bg cursor-pointer active-press"
+        class={[
+          'relative flex items-center gap-3 px-3 h-10 rounded-xl text-sm m3-state transition-colors duration-150 w-full text-left cursor-pointer',
+          isActive
+            ? 'bg-secondary-container text-on-secondary-container font-semibold'
+            : 'text-on-surface font-medium'
+        ]}
       >
-        <img src={engine.icon} alt={engine.name} class="w-4 h-4 object-contain dark:invert">
+        <img
+          src={engine.icon}
+          alt={engine.name}
+          class="w-4 h-4 object-contain dark:invert shrink-0"
+        >
         <span class="flex-1">{engine.name}</span>
-        {#if appState.currentEngineId === engine.id}
-          <div class="w-1.5 h-1.5 rounded-full bg-primary"></div>
+        {#if isActive}
+          <Icon name="check" class="w-4 h-4 shrink-0" />
         {/if}
       </button>
     {/each}

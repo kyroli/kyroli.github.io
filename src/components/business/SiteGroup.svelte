@@ -20,19 +20,17 @@ let {
 } = $props();
 </script>
 
-<section aria-labelledby="group-heading-{group.id}" class="group-item flex flex-col gap-4 relative">
-  <div
-    class="flex items-center gap-3 pb-2 h-11 border-b border-border/40 group/header justify-between"
-  >
+<section aria-labelledby="group-heading-{group.id}" class="group-item flex flex-col gap-3 relative">
+  <div class="flex items-center gap-3 h-10 group/header justify-between">
     <h2
       id="group-heading-{group.id}"
-      class="min-w-0 text-xs font-bold tracking-widest text-text-dim uppercase opacity-80"
+      class="min-w-0 flex-1 text-sm font-semibold text-on-surface-variant"
     >
       {#if appState.isEditMode}
         <button
           type="button"
           onclick={() => appState.openGroupModal(group.id)}
-          class="hover:text-primary transition-colors cursor-pointer uppercase truncate text-left max-w-full"
+          class="relative max-w-full px-2 -ml-2 py-1 rounded-lg hover:text-primary m3-state cursor-pointer truncate text-left"
           {@attach tooltip(MESSAGES.UI.TIP_RENAME_GROUP)}
         >
           {group.name}
@@ -52,7 +50,7 @@ let {
       ]}
     >
       <div
-        class="hidden md:block cursor-grab text-text-dim hover:text-primary active-press-icon transition p-2 rounded-lg hover:bg-surface border border-transparent hover:border-border"
+        class="hidden md:flex items-center justify-center relative w-9 h-9 cursor-grab text-on-surface-variant hover:text-primary bg-surface-container-low m3-state m3-morph-pill"
         {@attach draggable({ type: 'group', id: group.id })}
         {@attach tooltip(MESSAGES.UI.TIP_DRAG_SORT)}
       >
@@ -62,7 +60,7 @@ let {
       <button
         type="button"
         onclick={() => onDeleteGroup(group.name, group.id)}
-        class="text-text-dim hover:text-danger hover:bg-surface p-2 rounded-lg transition cursor-pointer border border-transparent hover:border-border/50 active-press-icon"
+        class="relative w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-error [--state-color:var(--color-error)] bg-surface-container-low m3-state m3-morph-pill cursor-pointer"
         {@attach tooltip(MESSAGES.UI.TIP_DELETE_GROUP)}
       >
         <Icon name="trash" class="w-5 h-5" />
@@ -85,11 +83,11 @@ let {
           <div
             class={[
               UI_CONSTANTS.CARD_HEIGHT,
-              'w-full rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 box-border'
+              'w-full rounded-2xl border-2 border-dashed border-primary/50 bg-primary-container/35 box-border'
             ]}
           ></div>
         {:else}
-          <div {@attach draggable({ type: 'site', id: item.id })} class="h-full rounded-xl">
+          <div {@attach draggable({ type: 'site', id: item.id })} class="h-full rounded-2xl">
             <SiteCard site={item} groupId={group.id} />
           </div>
         {/if}
@@ -101,7 +99,7 @@ let {
         type="button"
         onclick={() => appState.openSiteModal(group.id)}
         class={[
-          'w-full flex flex-col gap-2 items-center justify-center rounded-xl border-2 border-dashed border-border/50 text-text-dim/40 hover:text-primary hover:border-primary/50 hover:bg-surface/50 transition cursor-pointer group active-press',
+          'relative w-full flex flex-col gap-2 items-center justify-center border-2 border-dashed border-outline-variant/80 text-on-surface-variant/65 hover:text-primary hover:border-primary/60 hover:bg-surface-container-low m3-state m3-morph-card cursor-pointer group',
           UI_CONSTANTS.CARD_HEIGHT
         ]}
         {@attach tooltip(MESSAGES.UI.NEW_SITE)}

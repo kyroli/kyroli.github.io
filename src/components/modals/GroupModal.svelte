@@ -67,11 +67,9 @@ function handleSave() {
       required
     />
 
-    <div class="flex gap-3 pt-2">
-      <Button variant="ghost" type="button" onclick={onClose} class="flex-1 text-text-dim"
-        >{MESSAGES.UI.CANCEL}</Button
-      >
-      <Button type="submit" class="flex-1">{MESSAGES.UI.COMPLETE}</Button>
+    <div class="flex justify-end gap-2 pt-2">
+      <Button variant="ghost" type="button" onclick={onClose}>{MESSAGES.UI.CANCEL}</Button>
+      <Button type="submit">{MESSAGES.UI.COMPLETE}</Button>
     </div>
   </form>
 </Modal>

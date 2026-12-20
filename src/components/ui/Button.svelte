@@ -5,7 +5,7 @@ import { tooltip } from '$lib/actions/tooltip.svelte';
 
 type Props = HTMLButtonAttributes & {
   children: Snippet;
-  variant?: 'primary' | 'outline' | 'ghost' | 'danger';
+  variant?: 'primary' | 'tonal' | 'surface' | 'error-tonal' | 'ghost' | 'danger';
   size?: 'default' | 'icon';
   class?: ClassValue;
   title?: string;
@@ -24,17 +24,19 @@ let {
 }: Props = $props();
 
 const baseStyles =
-  'flex items-center justify-center rounded-xl transition duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active-press font-bold text-sm tracking-wide border';
+  'relative inline-flex items-center justify-center m3-state m3-morph-pill cursor-pointer disabled:opacity-38 disabled:cursor-not-allowed font-medium text-sm border select-none';
 
 const variants: Record<NonNullable<Props['variant']>, string> = {
-  primary: 'bg-primary text-white border-primary hover:opacity-90 shadow-xs',
-  outline: 'bg-surface border-border hover:bg-bg hover:border-primary/50',
-  ghost: 'bg-transparent border-transparent hover:bg-bg hover:text-primary',
-  danger: 'bg-danger text-white border-danger hover:opacity-90 shadow-xs'
+  primary: 'bg-primary text-on-primary border-transparent',
+  tonal: 'bg-secondary-container text-on-secondary-container border-transparent',
+  surface: 'bg-surface-container-high text-on-surface-variant border-transparent',
+  'error-tonal': 'bg-error-container text-on-error-container border-transparent',
+  ghost: 'bg-transparent text-on-surface-variant border-transparent',
+  danger: 'bg-error text-on-error border-transparent'
 };
 
 const sizes: Record<NonNullable<Props['size']>, string> = {
-  default: 'h-10 px-4',
+  default: 'h-10 px-4 gap-2',
   icon: 'h-10 w-10 shrink-0'
 };
 

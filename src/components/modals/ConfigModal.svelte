@@ -97,10 +97,10 @@ function handleFileImport(e: Event & { currentTarget: HTMLInputElement }) {
 }
 
 const errorBannerClass =
-  'bg-danger/10 border border-danger/20 rounded-xl p-3 text-danger text-xs font-bold';
+  'bg-error-container text-on-error-container rounded-2xl px-4 py-3 text-xs font-medium';
 const footerClass =
-  'mt-6 pt-5 border-t border-border/40 flex items-center justify-center text-xs font-bold text-text-dim/60';
-const actionBtnClass = 'hover:text-primary transition-colors cursor-pointer';
+  'mt-5 pt-4 border-t border-outline-variant/60 flex items-center justify-center gap-2 text-xs font-medium';
+const actionBtnClass = 'relative px-3 py-1.5 text-primary m3-state m3-morph-pill cursor-pointer';
 </script>
 
 <Modal {onClose} title={MESSAGES.MODAL.CONFIG_TITLE}>
@@ -152,33 +152,31 @@ const actionBtnClass = 'hover:text-primary transition-colors cursor-pointer';
   </form>
 
   <div class={footerClass}>
-    <div class="flex gap-4">
-      <button
-        type="button"
-        onclick={handleExport}
-        class={actionBtnClass}
-        {@attach tooltip(MESSAGES.MODAL.EXPORT_TITLE)}
-      >
-        {MESSAGES.MODAL.EXPORT_DATA}
-      </button>
-      <span class="opacity-30">|</span>
+    <button
+      type="button"
+      onclick={handleExport}
+      class={actionBtnClass}
+      {@attach tooltip(MESSAGES.MODAL.EXPORT_TITLE)}
+    >
+      {MESSAGES.MODAL.EXPORT_DATA}
+    </button>
+    <span class="text-outline-variant" aria-hidden="true">|</span>
 
-      <button
-        type="button"
-        onclick={() => importInput?.click()}
-        class={actionBtnClass}
-        {@attach tooltip(MESSAGES.MODAL.IMPORT_TITLE)}
-      >
-        {MESSAGES.MODAL.IMPORT_DATA}
-      </button>
-      <input
-        bind:this={importInput}
-        type="file"
-        accept=".json"
-        class="hidden"
-        onchange={handleFileImport}
-      >
-    </div>
+    <button
+      type="button"
+      onclick={() => importInput?.click()}
+      class={actionBtnClass}
+      {@attach tooltip(MESSAGES.MODAL.IMPORT_TITLE)}
+    >
+      {MESSAGES.MODAL.IMPORT_DATA}
+    </button>
+    <input
+      bind:this={importInput}
+      type="file"
+      accept=".json"
+      class="hidden"
+      onchange={handleFileImport}
+    >
   </div>
 
   <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">

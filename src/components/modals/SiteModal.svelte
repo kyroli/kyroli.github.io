@@ -59,7 +59,7 @@ function handleSave() {
 }
 
 const errorBannerClass =
-  'bg-danger/10 border border-danger/20 rounded-xl p-3 text-danger text-xs font-bold';
+  'bg-error-container text-on-error-container rounded-2xl px-4 py-3 text-xs font-medium';
 </script>
 
 <Modal {onClose} title={modalTitle}>
@@ -95,11 +95,11 @@ const errorBannerClass =
       required
     />
 
-    <div class="flex gap-3 pt-2">
-      <Button variant="ghost" type="button" onclick={onClose} class="flex-1 text-text-dim">
+    <div class="flex justify-end gap-2 pt-2">
+      <Button variant="ghost" type="button" onclick={onClose}>
         {MESSAGES.UI.CANCEL}
       </Button>
-      <Button type="submit" class="flex-1">
+      <Button type="submit">
         {MESSAGES.UI.COMPLETE}
       </Button>
     </div>

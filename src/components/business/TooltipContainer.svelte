@@ -26,7 +26,7 @@ import { promoteToTopLayer } from '$lib/utils';
       style:position-anchor={tooltipState.current.anchorName}
     >
       <div
-        class="px-3 py-1.5 bg-text text-bg text-xs rounded-lg font-bold tracking-wide shadow-float max-w-[200px] text-center text-balance leading-relaxed"
+        class="px-3 py-1.5 min-h-6 bg-inverse-surface text-inverse-on-surface text-xs rounded-lg font-medium tracking-wide shadow-level-2 max-w-[200px] text-center text-balance leading-relaxed"
       >
         {tooltipState.current.msg}
       </div>

@@ -17,7 +17,7 @@ let {
 
 const titleId = $props.id();
 
-function showModal(node: HTMLDialogElement) {
+function modalEnter(node: HTMLDialogElement) {
   if (!node.open) {
     node.showModal();
     node
@@ -26,38 +26,39 @@ function showModal(node: HTMLDialogElement) {
       )
       ?.focus();
   }
+  return { duration: 0 };
 }
 
 // Close the native dialog on unmount so CSS top-layer exit transitions can run before removal.
-function modalExit(node: Element) {
-  if (node instanceof HTMLDialogElement && node.open) {
+function modalExit(node: HTMLDialogElement) {
+  if (node.open) {
     node.close();
   }
   return { duration: ANIMATION_SPEED.FADE_FAST };
 }
 
 const dialogStyles =
-  'modal-dialog m-auto w-[calc(100%-2rem)] sm:w-full max-w-sm rounded-2xl p-6 sm:p-8 max-h-[90dvh] overflow-y-auto bg-surface text-text border border-border shadow-float outline-none backdrop:bg-black/40 backdrop:backdrop-blur-[1px]';
+  'modal-dialog m-auto w-[calc(100%-2rem)] sm:w-full max-w-[400px] rounded-[28px] p-6 max-h-[90dvh] overflow-y-auto bg-surface-overlay ring-1 ring-outline-variant/40 text-on-surface shadow-level-3 border-none outline-none backdrop:bg-black/32';
 
-const titleClass = 'text-xl font-bold tracking-tight text-text m-0';
+const titleClass = 'text-[22px] font-semibold tracking-tight text-on-surface leading-7 m-0';
 </script>
 
 <dialog
-  {@attach showModal}
   closedby="any"
   aria-labelledby={titleId}
   class={dialogStyles}
   onclose={(e) => !e.currentTarget.inert && onClose()}
+  in:modalEnter|global
   out:modalExit|global
 >
-  <div class="flex flex-col gap-6 relative">
+  <div class="flex flex-col gap-5 relative">
     <div class="flex items-center justify-between">
       <h2 id={titleId} class={titleClass}>{title}</h2>
       <div class="flex items-center gap-1 -mr-2">
         <button
           type="button"
           onclick={onClose}
-          class="p-1.5 text-text-dim hover:text-text hover:bg-bg rounded-lg transition cursor-pointer active-press-icon"
+          class="relative w-10 h-10 flex items-center justify-center text-on-surface-variant m3-state m3-morph-pill cursor-pointer"
           {@attach tooltip(MESSAGES.UI.CANCEL)}
         >
           <Icon name="x" class="w-5 h-5" />

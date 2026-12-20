@@ -15,11 +15,23 @@ const isSyncing = $derived(
 );
 const syncStatusConfig = $derived.by<{ icon: IconName; color: string; title: string }>(() => {
   if (!appState.isOnline)
-    return { icon: 'wifi-off', color: 'text-text-dim', title: MESSAGES.UI.STATUS_OFFLINE };
+    return {
+      icon: 'wifi-off',
+      color: 'text-on-surface-variant',
+      title: MESSAGES.UI.STATUS_OFFLINE
+    };
   if (!dataState.hasToken)
-    return { icon: 'cloud-off', color: 'text-text-dim/30', title: MESSAGES.UI.STATUS_NO_CONFIG };
+    return {
+      icon: 'cloud-off',
+      color: 'text-on-surface-variant/45',
+      title: MESSAGES.UI.STATUS_NO_CONFIG
+    };
   if (dataState.syncStatus === 'error' || dataState.syncStatus === 'conflict')
-    return { icon: 'cloud-alert', color: 'text-danger', title: MESSAGES.UI.STATUS_SYNC_ERROR };
+    return {
+      icon: 'cloud-alert',
+      color: 'text-on-error-container',
+      title: MESSAGES.UI.STATUS_SYNC_ERROR
+    };
   if (isSyncing)
     return {
       icon: 'loader',
@@ -28,8 +40,12 @@ const syncStatusConfig = $derived.by<{ icon: IconName; color: string; title: str
       title: MESSAGES.UI.STATUS_SYNCING
     };
   if (dataState.isDirty)
-    return { icon: 'cloud', color: 'text-primary', title: MESSAGES.UI.STATUS_UNSAVED };
-  return { icon: 'check', color: 'text-text-dim/50', title: MESSAGES.UI.STATUS_SAVED };
+    return {
+      icon: 'cloud',
+      color: 'text-on-primary-container',
+      title: MESSAGES.UI.STATUS_UNSAVED
+    };
+  return { icon: 'check', color: 'text-on-surface-variant/65', title: MESSAGES.UI.STATUS_SAVED };
 });
 
 const isErrorStatus = $derived(
@@ -134,19 +150,28 @@ function handleReset() {
     isDestructive: true
   });
 }
+function onGroupOutroStart(e: CustomEvent & { currentTarget: HTMLDivElement }) {
+  e.currentTarget.inert = true;
+  e.currentTarget.style.pointerEvents = 'none';
+}
+
+function onGroupIntroStart(e: CustomEvent & { currentTarget: HTMLDivElement }) {
+  e.currentTarget.inert = false;
+  e.currentTarget.style.pointerEvents = '';
+}
 </script>
 
 <div class="justify-self-end flex items-center justify-end">
-  <div class="flex items-center gap-3 h-10">
+  <div class="flex items-center gap-2.5 h-10">
     {#if canClickStatus}
       <button
         type="button"
         onclick={handleStatusClick}
         class={[
-          'flex items-center justify-center w-8 h-8 rounded-full bg-surface border transition cursor-pointer active-press-icon',
+          'relative flex items-center justify-center w-9 h-9 m3-state m3-morph-pill cursor-pointer',
           isErrorStatus
-            ? 'border-danger/40 hover:border-danger'
-            : 'border-primary/40 hover:border-primary'
+            ? 'bg-error-container text-on-error-container'
+            : 'bg-primary-container text-on-primary-container'
         ]}
         {@attach tooltip(syncStatusConfig.title)}
       >
@@ -156,7 +181,7 @@ function handleReset() {
       <div
         role="img"
         aria-label={syncStatusConfig.title}
-        class="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-surface border border-border/50"
+        class="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-surface-container text-on-surface-variant"
         {@attach tooltip(syncStatusConfig.title)}
       >
         <Icon name={syncStatusConfig.icon} class={['w-4 h-4', syncStatusConfig.color]} />
@@ -167,10 +192,12 @@ function handleReset() {
       {#if appState.isEditMode}
         <div
           transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
-          class="col-start-1 row-start-1 flex gap-3 items-center"
+          onintrostart={onGroupIntroStart}
+          onoutrostart={onGroupOutroStart}
+          class="col-start-1 row-start-1 m3-connected-group"
         >
           <Button
-            variant="outline"
+            variant="surface"
             size="icon"
             onclick={appState.toggleEditMode}
             title={MESSAGES.UI.TIP_EXIT_EDIT}
@@ -198,7 +225,7 @@ function handleReset() {
           </Button>
 
           <Button
-            variant="danger"
+            variant="error-tonal"
             size="icon"
             onclick={handleReset}
             title={MESSAGES.UI.RESET}
@@ -211,10 +238,12 @@ function handleReset() {
       {:else}
         <div
           transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
-          class="col-start-1 row-start-1 flex gap-3 items-center"
+          onintrostart={onGroupIntroStart}
+          onoutrostart={onGroupOutroStart}
+          class="col-start-1 row-start-1 m3-connected-group"
         >
           <Button
-            variant="outline"
+            variant="surface"
             size="icon"
             onclick={appState.toggleTheme}
             title={MESSAGES.UI.TIP_SWITCH_THEME}
@@ -224,7 +253,7 @@ function handleReset() {
           </Button>
 
           <Button
-            variant="outline"
+            variant="surface"
             size="icon"
             onclick={handleEditClick}
             title={MESSAGES.UI.TIP_ENTER_EDIT}
@@ -235,7 +264,7 @@ function handleReset() {
 
           <div class="relative">
             <Button
-              variant="outline"
+              variant="surface"
               size="icon"
               onclick={appState.openConfig}
               title={!dataState.hasToken
@@ -247,7 +276,7 @@ function handleReset() {
             </Button>
             {#if !dataState.hasToken}
               <span
-                class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-primary motion-safe:animate-pulse pointer-events-none"
+                class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary motion-safe:animate-pulse pointer-events-none"
               ></span>
             {/if}
           </div>

@@ -10,7 +10,7 @@ import Icon from '../ui/Icon.svelte';
 
 let { site, groupId }: { site: Site; groupId: string } = $props();
 
-const baseClass = `${UI_CONSTANTS.CARD_HEIGHT} p-4 flex items-center gap-4 border rounded-xl relative overflow-hidden group transition duration-200 active-press bg-surface`;
+const baseClass = `${UI_CONSTANTS.CARD_HEIGHT} px-4 py-3.5 flex items-center gap-3.5 relative overflow-hidden group m3-state m3-morph-card`;
 const imgClass = 'w-full h-full object-contain pointer-events-none';
 
 function handleDelete() {
@@ -34,7 +34,7 @@ function handleKeyDown(e: KeyboardEvent) {
 
 {#snippet content()}
   <div
-    class="shrink-0 w-10 h-10 rounded-xl bg-icon-bg flex items-center justify-center overflow-hidden border border-border/50 transition-transform duration-200 group-hover:scale-105 p-2"
+    class="relative z-10 shrink-0 w-10 h-10 rounded-xl bg-icon-container flex items-center justify-center overflow-hidden p-2 transition-transform duration-300 ease-[var(--ease-spring-fast-spatial)] group-hover:scale-105"
   >
     <img
       {@attach siteIcon(site.url)}
@@ -45,12 +45,10 @@ function handleKeyDown(e: KeyboardEvent) {
     >
   </div>
 
-  <div class="flex flex-col overflow-hidden pointer-events-none min-w-0 flex-1 gap-1">
-    <span class="text-[15px] font-bold text-text truncate leading-normal tracking-tight"
-      >{site.name}</span
-    >
+  <div class="flex flex-col overflow-hidden pointer-events-none min-w-0 flex-1 gap-0.5">
+    <span class="text-[15px] font-semibold text-on-surface truncate leading-snug">{site.name}</span>
     <span
-      class="text-[10px] font-bold font-mono text-text-dim/70 truncate leading-normal tracking-widest uppercase"
+      class="text-[11px] font-medium font-mono text-on-surface-variant/80 truncate leading-tight"
       >{getDomain(site.url)}</span
     >
   </div>
@@ -66,7 +64,7 @@ function handleKeyDown(e: KeyboardEvent) {
       onkeydown={handleKeyDown}
       class={[
         baseClass,
-        'cursor-move border-border/60 border-dashed hover:border-primary hover:border-solid hover:shadow-xs hover:bg-surface/50'
+        'cursor-move bg-surface-container-low border border-dashed border-outline-variant hover:border-primary hover:border-solid'
       ]}
     >
       {@render content()}
@@ -76,7 +74,7 @@ function handleKeyDown(e: KeyboardEvent) {
       href={site.url}
       target="_blank"
       rel="noopener noreferrer"
-      class={[baseClass, 'border-transparent hover:border-border hover:shadow-solid']}
+      class={[baseClass, 'bg-surface-container hover:shadow-level-1']}
     >
       {@render content()}
     </a>
@@ -85,7 +83,7 @@ function handleKeyDown(e: KeyboardEvent) {
   {#if appState.isEditMode}
     <button
       type="button"
-      class="absolute -top-2.5 -right-2.5 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition z-20 bg-surface border border-border text-text-dim shadow-sm hover:text-danger hover:border-danger hover:scale-110 active:scale-95"
+      class="absolute -top-2 -right-2 w-7 h-7 flex items-center justify-center cursor-pointer z-20 bg-error-container text-on-error-container shadow-level-1 m3-state m3-morph-pill hover:scale-105"
       onclick={handleDelete}
       {@attach tooltip(MESSAGES.UI.TIP_DELETE_SITE)}
     >

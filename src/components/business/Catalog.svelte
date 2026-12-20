@@ -61,10 +61,6 @@ import { MESSAGES } from '$lib/i18n';
 
 let navEl = $state<HTMLElement | null>(null);
 
-function isGroupActive(id: string): boolean {
-  return visibleGroupIds.size > 0 ? visibleGroupIds.has(id) : dataState.groups[0]?.id === id;
-}
-
 const firstActiveGroupId = $derived(
   visibleGroupIds.size > 0
     ? (dataState.groups.find((g) => visibleGroupIds.has(g.id))?.id ?? '')
@@ -109,31 +105,22 @@ function registerButton(id: string): Attachment<HTMLButtonElement> {
     in:fade={{ duration: ANIMATION_SPEED.FADE_SLOW }}
     class="fixed left-[max(3rem,calc(50%-900px+3rem))] max-w-[168px] top-1/2 -translate-y-1/2 hidden xl:flex flex-col z-40 max-h-[80vh] py-6 pl-1 -ml-1 pr-4 overflow-y-auto no-scrollbar"
   >
-    <div class="relative flex flex-col border-l border-border min-w-0">
+    <div class="flex flex-col gap-1 min-w-0">
       {#each dataState.groups as group (group.id)}
-        {@const isActive = isGroupActive(group.id)}
+        {@const isActive = firstActiveGroupId === group.id}
 
         <button
           type="button"
           aria-current={isActive ? 'true' : undefined}
           onclick={() => scrollToGroup(group.id)}
-          class="group relative flex items-center h-9 pl-4 text-left cursor-pointer min-w-0 max-w-full"
+          class={[
+            'relative flex items-center h-9 px-4 text-left cursor-pointer min-w-0 max-w-full m3-state m3-morph-pill',
+            isActive
+              ? 'bg-secondary-container text-on-secondary-container font-semibold'
+              : 'text-on-surface-variant hover:text-on-surface font-medium'
+          ]}
         >
-          <span
-            class={[
-              'absolute inset-y-0 -left-px w-0.5 origin-center transition-[scale,background-color] duration-200',
-              isActive
-                ? 'scale-y-100 bg-primary'
-                : 'scale-y-0 bg-transparent group-hover:scale-y-45 group-hover:bg-text-dim/40'
-            ]}
-          ></span>
-
-          <span
-            class={[
-              'text-xs font-bold truncate uppercase tracking-wide transition-colors duration-200',
-              isActive ? 'text-text' : 'text-text-dim/40 group-hover:text-text-dim/80'
-            ]}
-          >
+          <span class="text-[13px] truncate">
             {group.name}
           </span>
         </button>
@@ -146,19 +133,23 @@ function registerButton(id: string): Attachment<HTMLButtonElement> {
       bind:this={navEl}
       aria-label={MESSAGES.UI.CATEGORY_NAV}
       in:fade={{ duration: ANIMATION_SPEED.FADE_SLOW }}
-      class="catalog-sticky-bar w-full flex bg-bg/90 backdrop-blur-md border-b overflow-x-auto no-scrollbar transition-colors duration-200 py-2.5 px-6 lg:px-12"
+      class="catalog-sticky-bar w-full flex backdrop-blur-md border-b overflow-x-auto no-scrollbar py-2.5 px-6 lg:px-12"
     >
-      <div class="flex items-center mx-auto md:mx-0 py-0.5">
+      <div class="flex items-center gap-2 mx-auto md:mx-0 py-0.5">
         {#each dataState.groups as group (group.id)}
-          {@const isActive = isGroupActive(group.id)}
+          {@const isActive = firstActiveGroupId === group.id}
 
           <button
             type="button"
-            data-active={isActive || undefined}
             aria-current={isActive ? 'true' : undefined}
             {@attach registerButton(group.id)}
             onclick={() => scrollToGroup(group.id)}
-            class="catalog-pill px-4 py-2 text-xs font-bold uppercase tracking-wide transition whitespace-nowrap cursor-pointer border border-transparent rounded-xl text-text-dim/70 hover:text-text bg-transparent mr-2 last:mr-0 active-press-icon"
+            class={[
+              'relative px-4 h-9 text-[13px] whitespace-nowrap cursor-pointer m3-state m3-morph-pill',
+              isActive
+                ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                : 'bg-surface-container-low text-on-surface-variant font-medium'
+            ]}
           >
             {group.name}
           </button>
@@ -167,26 +158,3 @@ function registerButton(id: string): Attachment<HTMLButtonElement> {
     </nav>
   </div>
 {/if}
-
-<style>
-.catalog-pill[data-active] {
-  color: var(--color-primary);
-  background-color: var(--color-surface);
-  border-color: var(--color-border);
-  box-shadow: var(--shadow-solid);
-  z-index: 10;
-}
-
-.catalog-pill[data-active]:has(+ .catalog-pill[data-active]) {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-  border-right-color: transparent;
-  margin-right: -1px;
-}
-
-.catalog-pill[data-active] + .catalog-pill[data-active] {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  border-left-color: transparent;
-}
-</style>

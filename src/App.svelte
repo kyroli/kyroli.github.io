@@ -37,18 +37,18 @@ onMount(() => {
 });
 const toastClass = $derived(
   appState.toast?.type === 'error'
-    ? 'bg-danger border-danger text-white shadow-float'
-    : 'bg-surface border-border text-text shadow-float'
+    ? 'bg-error text-on-error shadow-level-2'
+    : 'bg-inverse-surface text-inverse-on-surface shadow-level-2'
 );
 </script>
 
 <svelte:head>
   <title>{MESSAGES.UI.APP_NAME} - {MESSAGES.UI.SUBTITLE}</title>
   <meta name="description" content={MESSAGES.UI.DESCRIPTION}>
-  <meta name="theme-color" content={appState.isDark ? '#09090b' : '#f4f4f5'}>
+  <meta name="theme-color" content={appState.isDark ? '#0f0f11' : '#f4f4f5'}>
 </svelte:head>
 
-<div class="min-h-dvh w-full bg-bg text-text pb-20">
+<div class="min-h-dvh w-full bg-surface text-on-surface pb-20">
   <div
     class={[
       'w-full max-w-[1800px] mx-auto px-6 lg:px-12 transition-[padding] duration-300',
@@ -64,9 +64,9 @@ const toastClass = $derived(
           {#if !dataState.hasToken && appState.modal?.type !== 'config'}
             <div
               transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
-              class="flex flex-col items-center justify-center py-10 opacity-50 text-text-dim"
+              class="flex flex-col items-center justify-center py-10 text-on-surface-variant"
             >
-              <p class="font-bold">{MESSAGES.UI.TIP_CONFIG_GITHUB}</p>
+              <p class="font-medium text-sm">{MESSAGES.UI.TIP_CONFIG_GITHUB}</p>
             </div>
           {/if}
           <SiteGrid />
@@ -74,16 +74,12 @@ const toastClass = $derived(
       {:else if dataState.syncError}
         <div
           in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
-          class="flex flex-col items-center justify-center py-20 text-danger font-bold"
+          class="flex flex-col items-center justify-center py-20 text-error font-medium gap-4"
         >
           <p>{dataState.syncError}</p>
-          <button
-            type="button"
-            onclick={() => appState.openConfig()}
-            class="mt-4 underline cursor-pointer"
-          >
+          <Button variant="tonal" onclick={() => appState.openConfig()}>
             {MESSAGES.UI.CHECK_CONFIG}
-          </button>
+          </Button>
         </div>
       {:else if showSkeleton && dataState.syncStatus === 'checking'}
         <div in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}>
@@ -111,20 +107,20 @@ const toastClass = $derived(
     {#key appState.modal}
       {@const { msg, isDestructive, onConfirm } = appState.modal}
       <Modal onClose={appState.closeModal} title={MESSAGES.UI.CONFIRM_ACTION}>
-        <div class="space-y-5 pt-1">
+        <div class="space-y-5">
           <p
-            class="text-text-dim font-bold text-sm leading-relaxed whitespace-pre-line text-pretty"
+            class="text-on-surface-variant text-sm leading-relaxed whitespace-pre-line text-pretty"
           >
             {msg}
           </p>
-          <div class="flex gap-3 pt-2">
+          <div class="flex justify-end gap-2 pt-2">
             <Button
-              variant="outline"
+              variant="ghost"
               data-autofocus={isDestructive || undefined}
               onclick={appState.closeModal}
-              class="flex-1 text-text-dim"
-              >{MESSAGES.UI.CANCEL}</Button
             >
+              {MESSAGES.UI.CANCEL}
+            </Button>
             <Button
               variant={isDestructive ? 'danger' : 'primary'}
               onclick={() => {
@@ -132,7 +128,6 @@ const toastClass = $derived(
                 appState.closeModal();
                 action();
               }}
-              class="flex-1"
             >
               {MESSAGES.UI.CONFIRM}
             </Button>
@@ -161,12 +156,7 @@ const toastClass = $derived(
         out:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
         class="fixed inset-auto bottom-10 left-1/2 -translate-x-1/2 w-full max-w-sm px-4 py-0 m-0 pointer-events-none bg-transparent border-none outline-none overflow-visible"
       >
-        <div
-          class={[
-            'px-6 py-4 rounded-xl text-sm font-bold tracking-tight text-center border',
-            toastClass
-          ]}
-        >
+        <div class={['px-5 py-3.5 rounded-xl text-sm font-medium text-center', toastClass]}>
           {appState.toast.msg}
         </div>
       </div>
