@@ -159,6 +159,17 @@
       box-shadow: var(--shadow-level-1);
     }
   }
+
+  .catalog-indicator {
+    border-radius: 18px;
+  }
+
+  .catalog-indicator-animated {
+    transition:
+      transform var(--duration-spring-default-spatial) var(--ease-spring-default-spatial),
+      height var(--duration-spring-default-spatial) var(--ease-spring-default-spatial),
+      width var(--duration-spring-default-spatial) var(--ease-spring-default-spatial);
+  }
 }
 
 /* State layer overlay (caller provides positioning) */
@@ -431,6 +442,7 @@
 @media (forced-colors: active) {
   .m3-morph-card,
   .m3-morph-pill,
+  .catalog-indicator,
   .modal-dialog,
   .dropdown-popover,
   .tooltip-popover > div,
