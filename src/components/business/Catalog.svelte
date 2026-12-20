@@ -2,53 +2,113 @@
 import type { Attachment } from 'svelte/attachments';
 import { SvelteSet } from 'svelte/reactivity';
 
-const visibleGroupIds = new SvelteSet<string>();
+const DESKTOP_MQ = '(min-width: 1280px)';
+const visibleHeadingIds = new SvelteSet<string>();
 const groupEls = new Map<string, HTMLElement>();
+const headingEls = new Map<string, HTMLElement>();
 const elementIds = new WeakMap<Element, string>();
 
 let hasObserved = $state(false);
+let fallbackGroupId = $state<string | null>(null);
 let observer: IntersectionObserver | null = null;
+let desktopMq: MediaQueryList | null = null;
 
-function getObserver(): IntersectionObserver {
-  if (!observer) {
-    observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = elementIds.get(entry.target);
-          if (!id) continue;
-          if (entry.isIntersecting) {
-            visibleGroupIds.add(id);
-          } else {
-            visibleGroupIds.delete(id);
-          }
+// Desktop: midpoint of h-10 heading; mobile: clears the ~61px sticky bar.
+function getTopCutoff(): number {
+  return window.matchMedia(DESKTOP_MQ).matches ? 20 : 72;
+}
+
+// Keeps the enclosing group active when a tall section hides all headings.
+function syncFallbackGroup() {
+  const cutoff = getTopCutoff();
+  let bestId: string | null = null;
+  let bestTop = -Infinity;
+  for (const [id, el] of groupEls) {
+    const top = el.getBoundingClientRect().top;
+    if (top <= cutoff && top > bestTop) {
+      bestTop = top;
+      bestId = id;
+    }
+  }
+  fallbackGroupId = bestId;
+}
+
+function createObserver(): IntersectionObserver {
+  return new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const id = elementIds.get(entry.target);
+        if (!id) continue;
+        if (entry.isIntersecting) {
+          visibleHeadingIds.add(id);
+        } else {
+          visibleHeadingIds.delete(id);
         }
-        hasObserved = true;
-      },
-      {
-        threshold: 0,
-        rootMargin: '-60px 0px -16px 0px'
       }
-    );
+      hasObserved = true;
+      if (visibleHeadingIds.size === 0) {
+        syncFallbackGroup();
+      } else {
+        fallbackGroupId = null;
+      }
+    },
+    {
+      threshold: 0,
+      rootMargin: `${-getTopCutoff()}px 0px -20px 0px`
+    }
+  );
+}
+
+function rebuildObserver() {
+  observer?.disconnect();
+  visibleHeadingIds.clear();
+  observer = createObserver();
+  for (const node of headingEls.values()) {
+    observer.observe(node);
+  }
+}
+
+function ensureObserver(): IntersectionObserver {
+  if (!observer) {
+    observer = createObserver();
+    desktopMq = window.matchMedia(DESKTOP_MQ);
+    desktopMq.addEventListener('change', rebuildObserver);
   }
   return observer;
 }
 
+function teardownObserver() {
+  observer?.disconnect();
+  desktopMq?.removeEventListener('change', rebuildObserver);
+  observer = null;
+  desktopMq = null;
+  hasObserved = false;
+  fallbackGroupId = null;
+}
+
 export function observeGroup(id: string): Attachment<HTMLElement> {
   return (node: HTMLElement) => {
-    const io = getObserver();
-    elementIds.set(node, id);
     groupEls.set(id, node);
+    return () => {
+      groupEls.delete(id);
+    };
+  };
+}
+
+export function observeHeading(id: string): Attachment<HTMLElement> {
+  return (node: HTMLElement) => {
+    const io = ensureObserver();
+    elementIds.set(node, id);
+    headingEls.set(id, node);
     io.observe(node);
 
     return () => {
       io.unobserve(node);
       elementIds.delete(node);
-      groupEls.delete(id);
-      visibleGroupIds.delete(id);
-      if (groupEls.size === 0) {
-        observer?.disconnect();
-        observer = null;
-        hasObserved = false;
+      headingEls.delete(id);
+      visibleHeadingIds.delete(id);
+      if (headingEls.size === 0) {
+        teardownObserver();
       }
     };
   };
@@ -82,16 +142,62 @@ const activeRange = $derived.by(() => {
   let start = -1;
   let end = -1;
   for (let i = 0; i < groups.length; i++) {
-    if (visibleGroupIds.has(groups[i].id)) {
+    if (visibleHeadingIds.has(groups[i].id)) {
       if (start === -1) start = i;
       end = i;
     }
   }
-  if (start === -1) {
-    return groups.length > 0 ? { start: 0, end: 0 } : null;
+  if (start !== -1) return { start, end };
+  if (fallbackGroupId) {
+    const idx = groups.findIndex((g) => g.id === fallbackGroupId);
+    if (idx !== -1) return { start: idx, end: idx };
   }
-  return { start, end };
+  return groups.length > 0 ? { start: 0, end: 0 } : null;
 });
+
+function measureAndScroll(
+  container: HTMLElement | null,
+  buttons: Map<string, HTMLButtonElement>,
+  firstId: string,
+  lastId: string,
+  axis: 'x' | 'y',
+  inset: number,
+  animate: boolean,
+  behavior: ScrollBehavior
+): IndicatorRect | null {
+  if (!container || container.offsetWidth === 0) return null;
+  const firstBtn = buttons.get(firstId);
+  const lastBtn = buttons.get(lastId);
+  if (!firstBtn || !lastBtn) return null;
+
+  const isVertical = axis === 'y';
+  const startPos = isVertical ? firstBtn.offsetTop : firstBtn.offsetLeft;
+  const endPos = isVertical
+    ? lastBtn.offsetTop + lastBtn.offsetHeight
+    : lastBtn.offsetLeft + lastBtn.offsetWidth;
+  const offset = startPos + inset;
+  const size = Math.max(0, endPos - startPos - inset * 2);
+
+  const scrollSize = isVertical ? container.scrollHeight : container.scrollWidth;
+  const viewSize = isVertical ? container.clientHeight : container.clientWidth;
+  if (scrollSize > viewSize) {
+    const containerRect = container.getBoundingClientRect();
+    const firstRect = firstBtn.getBoundingClientRect();
+    const lastRect = lastBtn.getBoundingClientRect();
+    const scrollPos = isVertical ? container.scrollTop : container.scrollLeft;
+    const rangeStart = isVertical
+      ? firstRect.top - containerRect.top + scrollPos
+      : firstRect.left - containerRect.left + scrollPos;
+    const rangeSize = isVertical
+      ? lastRect.bottom - firstRect.top
+      : lastRect.right - firstRect.left;
+    const target =
+      rangeSize <= viewSize ? rangeStart - (viewSize - rangeSize) / 2 : rangeStart - 16;
+    container.scrollTo(isVertical ? { top: target, behavior } : { left: target, behavior });
+  }
+
+  return { offset, size, animate };
+}
 
 $effect(() => {
   const range = activeRange;
@@ -116,59 +222,34 @@ $effect(() => {
     return;
   }
 
-  const scrollBehavior = prefersReducedMotion.current ? 'auto' : 'smooth';
+  const behavior: ScrollBehavior = prefersReducedMotion.current ? 'auto' : 'smooth';
 
-  if (asideEl && asideEl.offsetWidth > 0) {
-    const firstBtn = desktopBtnEls.get(firstId);
-    const lastBtn = desktopBtnEls.get(lastId);
-    if (firstBtn && lastBtn) {
-      const offset = firstBtn.offsetTop;
-      const size = lastBtn.offsetTop + lastBtn.offsetHeight - offset;
-      desktopIndicator = { offset, size, animate: desktopReady };
-      desktopReady = true;
+  // Use local snapshots so $effect writes indicators without tracking them.
+  const nextDesktop = measureAndScroll(
+    asideEl,
+    desktopBtnEls,
+    firstId,
+    lastId,
+    'y',
+    8,
+    desktopReady,
+    behavior
+  );
+  desktopIndicator = nextDesktop;
+  desktopReady = nextDesktop !== null;
 
-      if (asideEl.scrollHeight > asideEl.clientHeight) {
-        const asideRect = asideEl.getBoundingClientRect();
-        const firstRect = firstBtn.getBoundingClientRect();
-        const lastRect = lastBtn.getBoundingClientRect();
-        const rangeTop = firstRect.top - asideRect.top + asideEl.scrollTop;
-        const rangeHeight = lastRect.bottom - firstRect.top;
-        const targetTop =
-          rangeHeight <= asideEl.clientHeight
-            ? rangeTop - (asideEl.clientHeight - rangeHeight) / 2
-            : rangeTop - 16;
-        asideEl.scrollTo({ top: targetTop, behavior: scrollBehavior });
-      }
-    }
-  } else {
-    desktopIndicator = null;
-    desktopReady = false;
-  }
-
-  if (navEl && navEl.offsetWidth > 0) {
-    const firstBtn = mobileBtnEls.get(firstId);
-    const lastBtn = mobileBtnEls.get(lastId);
-    if (firstBtn && lastBtn) {
-      const offset = firstBtn.offsetLeft;
-      const size = lastBtn.offsetLeft + lastBtn.offsetWidth - offset;
-      mobileIndicator = { offset, size, animate: mobileReady };
-      mobileReady = true;
-
-      const navRect = navEl.getBoundingClientRect();
-      const firstRect = firstBtn.getBoundingClientRect();
-      const lastRect = lastBtn.getBoundingClientRect();
-      const rangeLeft = firstRect.left - navRect.left + navEl.scrollLeft;
-      const rangeWidth = lastRect.right - firstRect.left;
-      const targetLeft =
-        rangeWidth <= navEl.clientWidth
-          ? rangeLeft - (navEl.clientWidth - rangeWidth) / 2
-          : rangeLeft - 16;
-      navEl.scrollTo({ left: targetLeft, behavior: scrollBehavior });
-    }
-  } else {
-    mobileIndicator = null;
-    mobileReady = false;
-  }
+  const nextMobile = measureAndScroll(
+    navEl,
+    mobileBtnEls,
+    firstId,
+    lastId,
+    'x',
+    0,
+    mobileReady,
+    behavior
+  );
+  mobileIndicator = nextMobile;
+  mobileReady = nextMobile !== null;
 });
 
 function scrollToGroup(id: string) {
@@ -206,12 +287,17 @@ function registerButton(
     in:fade={{ duration: ANIMATION_SPEED.FADE_SLOW }}
     class="fixed left-[max(3rem,calc(50%-900px+3rem))] max-w-[168px] top-1/2 -translate-y-1/2 hidden xl:flex flex-col z-40 max-h-[80vh] py-6 pl-1 -ml-1 pr-4 overflow-y-auto no-scrollbar"
   >
-    <div {@attach observeLayout} class="relative flex flex-col gap-1 min-w-0">
+    <div {@attach observeLayout} class="relative flex flex-col gap-0.5 pl-3.5 min-w-0">
+      <div
+        aria-hidden="true"
+        class="absolute left-[1px] top-2 bottom-2 w-px rounded-full bg-outline-variant/45 pointer-events-none"
+      ></div>
+
       {#if desktopIndicator}
         <div
           aria-hidden="true"
           class={[
-            'catalog-indicator absolute inset-x-0 top-0 bg-secondary-container pointer-events-none',
+            'catalog-rail-indicator absolute left-0 top-0 w-[3px] rounded-full bg-primary pointer-events-none',
             desktopIndicator.animate && 'catalog-indicator-animated'
           ]}
           style:transform="translateY({desktopIndicator.offset}px)"
@@ -229,10 +315,10 @@ function registerButton(
           {@attach registerButton(desktopBtnEls, group.id)}
           onclick={() => scrollToGroup(group.id)}
           class={[
-            'relative z-10 flex items-center h-9 px-4 text-left cursor-pointer min-w-0 max-w-full m3-state m3-morph-pill',
+            'relative z-10 flex items-center h-9 px-3 text-left cursor-pointer min-w-0 max-w-full m3-state m3-morph-pill',
             isActive
-              ? 'text-on-secondary-container font-semibold'
-              : 'text-on-surface-variant hover:text-on-surface font-medium'
+              ? 'text-on-surface font-semibold'
+              : 'text-on-surface-variant/80 hover:text-on-surface font-medium'
           ]}
         >
           <span class="text-[13px] truncate">

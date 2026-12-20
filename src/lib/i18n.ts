@@ -1,7 +1,3 @@
-/**
- * Internationalization and global message dictionary.
- */
-
 const MESSAGES_EN = {
   UI: {
     APP_NAME: 'Kilonova',

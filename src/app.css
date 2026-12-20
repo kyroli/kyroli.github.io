@@ -3,11 +3,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Material 3 Expressive — Neutral Zinc matte surfaces + Coral-Orange accent */
-  --color-primary: light-dark(#cc3c0d, #ff9476);
-  --color-on-primary: light-dark(#ffffff, #4d0f00);
-  --color-primary-container: light-dark(#ffe2da, #5c1c09);
-  --color-on-primary-container: light-dark(#731b00, #ffe2da);
+  /* M3 Expressive tokens: neutral matte surfaces + vermilion accent */
+  --color-primary: light-dark(#cc2e1e, #d93828);
+  --color-on-primary: #ffffff;
+  --color-primary-container: light-dark(#ffdad4, #5c1912);
+  --color-on-primary-container: light-dark(#6e1008, #ffdad4);
 
   --color-secondary-container: light-dark(#e4e4e7, #2e2e33);
   --color-on-secondary-container: light-dark(#18181b, #f4f4f5);
@@ -34,12 +34,10 @@
   --color-inverse-on-surface: light-dark(#f4f4f5, #18181b);
   --color-icon-container: light-dark(#f4f4f5, #27272a);
 
-  /* Elevation shadows */
   --shadow-level-1: 0 1px 2px 0 rgb(0 0 0 / 0.12), 0 1px 3px 1px rgb(0 0 0 / 0.06);
   --shadow-level-2: 0 1px 2px 0 rgb(0 0 0 / 0.14), 0 2px 6px 2px rgb(0 0 0 / 0.08);
   --shadow-level-3: 0 4px 8px 3px rgb(0 0 0 / 0.12), 0 1px 3px 0 rgb(0 0 0 / 0.16);
 
-  /* System font stacks */
   --font-sans: "Segoe UI", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", monospace;
 
@@ -48,7 +46,7 @@
 
 @layer base {
   :root {
-    /* M3 Expressive motion physics */
+    /* M3 Expressive spring curves */
     --duration-spring-fast-spatial: 355ms;
     --ease-spring-fast-spatial: linear(
       0,
@@ -200,7 +198,6 @@
   }
 }
 
-/* Card shape morph (16px -> 12px pressed) */
 @utility m3-morph-card {
   border-radius: 16px;
   transition:
@@ -374,7 +371,7 @@
   }
 }
 
-/* Pill shape morph (20px -> 8px pressed; finite px for smooth interpolation) */
+/* Finite radius (not 9999px) so border-radius interpolates smoothly on press */
 @utility m3-morph-pill {
   border-radius: 20px;
   transition:
@@ -390,7 +387,7 @@
   }
 }
 
-/* Connected button group (2px gap, 20px outer, 8px inner/pressed) */
+/* Placed after m3-morph-pill in @layer utilities to override inner radii */
 @layer utilities {
   .m3-connected-group {
     display: flex;
@@ -448,5 +445,10 @@
   .tooltip-popover > div,
   .search-bar-shell {
     border: 1px solid CanvasText;
+  }
+
+  .catalog-rail-indicator {
+    background-color: Highlight;
+    forced-color-adjust: none;
   }
 }

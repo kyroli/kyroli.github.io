@@ -1,7 +1,3 @@
-/**
- * GitHub sync service. Handles data communication between local storage and GitHub.
- */
-
 import { dataState } from '../core/data.svelte';
 import { MESSAGES } from '../i18n';
 import { GITHUB_ERRORS, GithubClient } from '../infra/github';
@@ -24,10 +20,6 @@ class SyncService {
     return e instanceof DOMException && e.name === 'AbortError';
   }
 
-  /**
-   * Initial sync on app start or config change.
-   * Compares SHA versions and pulls remote updates if available.
-   */
   async init(): Promise<void> {
     if (!dataState.hasToken) {
       this.#abortController?.abort();
@@ -71,9 +63,6 @@ class SyncService {
     }
   }
 
-  /**
-   * Push local changes to GitHub with conflict check.
-   */
   async push(): Promise<void> {
     if (!dataState.isDirty || !dataState.hasToken) return;
 
@@ -102,9 +91,6 @@ class SyncService {
     }
   }
 
-  /**
-   * Overwrite cloud data with local version, ignoring SHA conflicts.
-   */
   async forcePush(): Promise<void> {
     const signal = this.#nextSignal();
     dataState.updateSyncState('syncing');
@@ -127,9 +113,6 @@ class SyncService {
     }
   }
 
-  /**
-   * Pull from remote and reset local state.
-   */
   async resetToRemote(): Promise<void> {
     const signal = this.#nextSignal();
     dataState.updateSyncState('syncing');

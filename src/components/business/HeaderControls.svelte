@@ -150,6 +150,7 @@ function handleReset() {
     isDestructive: true
   });
 }
+// Disable pointer and focus on exiting controls during the overlapping fade transition.
 function onGroupOutroStart(e: CustomEvent & { currentTarget: HTMLDivElement }) {
   e.currentTarget.inert = true;
   e.currentTarget.style.pointerEvents = 'none';

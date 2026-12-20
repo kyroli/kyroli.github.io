@@ -9,6 +9,7 @@ import { appState } from '$lib/core/app.svelte';
 import { MESSAGES } from '$lib/i18n';
 import type { VisualGroup } from '$lib/types';
 import Icon from '../ui/Icon.svelte';
+import { observeHeading } from './Catalog.svelte';
 import SiteCard from './SiteCard.svelte';
 
 let {
@@ -21,7 +22,10 @@ let {
 </script>
 
 <section aria-labelledby="group-heading-{group.id}" class="group-item flex flex-col gap-3 relative">
-  <div class="flex items-center gap-3 h-10 group/header justify-between">
+  <div
+    {@attach observeHeading(group.id)}
+    class="flex items-center gap-3 h-10 group/header justify-between"
+  >
     <h2
       id="group-heading-{group.id}"
       class="min-w-0 flex-1 text-sm font-semibold text-on-surface-variant"

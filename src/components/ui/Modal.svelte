@@ -29,7 +29,7 @@ function modalEnter(node: HTMLDialogElement) {
   return { duration: 0 };
 }
 
-// Close the native dialog on unmount so CSS top-layer exit transitions can run before removal.
+// Close before DOM removal so top-layer CSS exit transitions can complete.
 function modalExit(node: HTMLDialogElement) {
   if (node.open) {
     node.close();

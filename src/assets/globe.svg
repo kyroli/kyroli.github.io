@@ -3,7 +3,7 @@
   <style>
     :root {
       color-scheme: light dark;
-      color: light-dark(oklch(65% 0.2 30), oklch(55% 0.2 30));
+      color: light-dark(#cc2e1e, #d93828);
     }
   </style>
   <path d="M7.1 4.5a1.1 1.1 0 0 1 2.2 0v5.45c2.25-1.45 4.0-3.25 5.4-5.45a1.1 1.1 0 1 1 1.86 1.16c-1.75 2.75-4.15 5.05-7.26 6.75v1.21l-2.2.57z" />

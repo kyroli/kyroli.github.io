@@ -37,9 +37,7 @@ const getIcon = (url: string): string => {
 
 let sampleCtx: OffscreenCanvasRenderingContext2D | null = null;
 
-/**
- * Detects monochrome dark icons with transparent backgrounds that would blend into dark surfaces.
- */
+// Detects dark monochrome transparent icons that would blend into dark surfaces.
 function isDarkTransparentIcon(img: HTMLImageElement): boolean {
   const size = 16;
   sampleCtx ??= new OffscreenCanvas(size, size).getContext('2d', {
@@ -77,9 +75,7 @@ function isDarkTransparentIcon(img: HTMLImageElement): boolean {
 
 const DARK_ICON_CLASSES = ['dark:invert', 'dark:hue-rotate-180'] as const;
 
-/**
- * Reactive attachment that owns the image `src` and falls back to `DEFAULT_ICON` once on load error.
- */
+/** Sets the favicon `src`, adapts dark monochrome icons, and falls back to `DEFAULT_ICON` on error. */
 export function siteIcon(url: string): Attachment<HTMLImageElement> {
   const src = getIcon(url);
   return (img) => {
