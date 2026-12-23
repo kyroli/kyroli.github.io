@@ -84,7 +84,8 @@ function isDarkIconHost(hostname: string): Promise<boolean> {
     probe.referrerPolicy = 'no-referrer';
     probe.onload = () => resolve(probe.naturalWidth > 1 && isDarkTransparentIcon(probe));
     probe.onerror = () => resolve(false);
-    probe.src = `https://favicon.yandex.net/favicon/${hostname}?size=32`;
+    const fallback = encodeURIComponent(`https://favicon.yandex.net/favicon/${hostname}?size=32`);
+    probe.src = `https://wsrv.nl/?url=a.favicon.im/${hostname}%3Flarger%3Dtrue&w=16&h=16&output=webp&default=${fallback}`;
   });
   darkIconCache.set(hostname, pending);
   return pending;
