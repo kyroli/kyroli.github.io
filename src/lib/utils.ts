@@ -26,13 +26,11 @@ export const getDomain = (url: string): string => new URL(url).hostname.replace(
 const PRIVATE_HOST_SUFFIX =
   /\.(?:local|lan|internal|localhost|arpa|localdomain|intranet|corp|home|test|example|invalid|onion)$/i;
 
-const getIcon = (url: string): string => {
-  if (!isValidHttpUrl(url)) return DEFAULT_ICON;
+const getPublicHostname = (url: string): string | null => {
+  if (!isValidHttpUrl(url)) return null;
   const { hostname } = new URL(url);
-  if (!/\.[a-z]{2,}$/i.test(hostname) || PRIVATE_HOST_SUFFIX.test(hostname)) {
-    return DEFAULT_ICON;
-  }
-  return `https://wsrv.nl/?url=a.favicon.im/${hostname}%3Flarger%3Dtrue&w=80&h=80&output=webp&q=85`;
+  if (!/\.[a-z]{2,}$/i.test(hostname) || PRIVATE_HOST_SUFFIX.test(hostname)) return null;
+  return hostname;
 };
 
 let sampleCtx: OffscreenCanvasRenderingContext2D | null = null;
@@ -70,30 +68,55 @@ function isDarkTransparentIcon(img: HTMLImageElement): boolean {
     lumaSum += luma;
   }
 
-  return visible > 0 && transparent > 16 && bright / visible < 0.05 && lumaSum / visible < 0.44;
+  return visible > 0 && transparent > 16 && bright / visible < 0.3 && lumaSum / visible < 0.44;
+}
+
+const darkIconCache = new Map<string, Promise<boolean>>();
+
+// Probes contrast via a CORS-enabled PNG copy so icons from non-CORS hosts can still auto-invert.
+function isDarkIconHost(hostname: string): Promise<boolean> {
+  const cached = darkIconCache.get(hostname);
+  if (cached) return cached;
+
+  const pending = new Promise<boolean>((resolve) => {
+    const probe = new Image();
+    probe.crossOrigin = 'anonymous';
+    probe.referrerPolicy = 'no-referrer';
+    probe.onload = () => resolve(probe.naturalWidth > 1 && isDarkTransparentIcon(probe));
+    probe.onerror = () => resolve(false);
+    probe.src = `https://favicon.yandex.net/favicon/${hostname}?size=32`;
+  });
+  darkIconCache.set(hostname, pending);
+  return pending;
 }
 
 const DARK_ICON_CLASSES = ['dark:invert', 'dark:hue-rotate-180'] as const;
 
 /** Sets the favicon `src`, adapts dark monochrome icons, and falls back to `DEFAULT_ICON` on error. */
 export function siteIcon(url: string): Attachment<HTMLImageElement> {
-  const src = getIcon(url);
+  const hostname = getPublicHostname(url);
+  const src = hostname ? `https://a.favicon.im/${hostname}?larger=true` : DEFAULT_ICON;
+
   return (img) => {
     img.referrerPolicy = 'no-referrer';
-    img.crossOrigin = src === DEFAULT_ICON ? null : 'anonymous';
     img.classList.remove(...DARK_ICON_CLASSES);
-
     if (img.getAttribute('src') !== src) img.src = src;
-    if (src === DEFAULT_ICON) return;
+    if (!hostname) return;
 
+    let cancelled = false;
     const updateContrast = () => {
-      if (isDarkTransparentIcon(img)) img.classList.add(...DARK_ICON_CLASSES);
+      isDarkIconHost(hostname).then((isDark) => {
+        if (!cancelled && isDark) img.classList.add(...DARK_ICON_CLASSES);
+      });
     };
 
     if (img.complete && img.naturalWidth > 0) {
       updateContrast();
-      return;
+      return () => {
+        cancelled = true;
+      };
     }
+
     const offLoad = on(img, 'load', updateContrast, { once: true });
     const offError = on(
       img,
@@ -104,7 +127,9 @@ export function siteIcon(url: string): Attachment<HTMLImageElement> {
       },
       { once: true }
     );
+
     return () => {
+      cancelled = true;
       offLoad();
       offError();
     };
