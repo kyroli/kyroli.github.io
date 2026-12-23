@@ -5,7 +5,7 @@
 
 面向现代浏览器的极简个人起始页与书签管理工具。
 
-[在线演示](https://kyroli.github.io/kilonova-demo/) · **简体中文** · [English](./README.md)
+[在线演示](https://nypasu.github.io/kilonova-demo/) · **简体中文** · [English](./README.md)
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue?style=flat-square)](./LICENSE)
 [![Svelte](https://img.shields.io/badge/Svelte-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)

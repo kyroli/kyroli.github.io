@@ -5,7 +5,7 @@
 
 A minimal personal browser startpage and bookmark manager built for modern browsers.
 
-[Live Demo](https://kyroli.github.io/kilonova-demo/) · [简体中文](./README_zh.md) · **English**
+[Live Demo](https://nypasu.github.io/kilonova-demo/) · [简体中文](./README_zh.md) · **English**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue?style=flat-square)](./LICENSE)
 [![Svelte](https://img.shields.io/badge/Svelte-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)
