@@ -9,9 +9,11 @@ import { promoteToTopLayer } from '$lib/utils';
 
 {#if tooltipState.current}
   {#key tooltipState.current.anchorName}
+    {const { msg, anchorName } = tooltipState.current}
     <div
       role="tooltip"
       {@attach promoteToTopLayer}
+      {@attach (node) => tooltipState.registerNode(anchorName, node)}
       popover="hint"
       ontoggle={(e) => {
         if (e.newState === 'closed') tooltipState.hide(e.currentTarget.style.positionAnchor);
@@ -23,12 +25,12 @@ import { promoteToTopLayer } from '$lib/utils';
       }}
       out:fade|global={{ duration: ANIMATION_SPEED.FADE_EXIT_TOOLTIP }}
       class="tooltip-popover fixed p-0 border-none outline-none bg-transparent pointer-events-none overflow-visible"
-      style:position-anchor={tooltipState.current.anchorName}
+      style:position-anchor={anchorName}
     >
       <div
         class="px-3 py-1.5 min-h-6 bg-inverse-surface text-inverse-on-surface text-xs rounded-lg font-medium tracking-wide shadow-level-2 max-w-[200px] text-center text-balance leading-relaxed"
       >
-        {tooltipState.current.msg}
+        {msg}
       </div>
     </div>
   {/key}

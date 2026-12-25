@@ -11,6 +11,14 @@ interface TooltipPayload {
 
 class TooltipManager {
   current = $state<TooltipPayload | null>(null);
+  #nodes = new Map<string, HTMLElement>();
+
+  registerNode(anchorName: string, node: HTMLElement) {
+    this.#nodes.set(anchorName, node);
+    return () => {
+      if (this.#nodes.get(anchorName) === node) this.#nodes.delete(anchorName);
+    };
+  }
 
   show(msg: string, anchorName: string) {
     this.current = { msg, anchorName };
@@ -19,6 +27,15 @@ class TooltipManager {
   hide(anchorName?: string) {
     if (this.current && (!anchorName || this.current.anchorName === anchorName)) {
       this.current = null;
+    }
+  }
+
+  // Immediately close the popover when its anchor unmounts so the exit fade cannot jump to (0, 0).
+  dismissAnchor(anchorName: string) {
+    this.hide(anchorName);
+    const node = this.#nodes.get(anchorName);
+    if (node?.matches(':popover-open')) {
+      node.hidePopover();
     }
   }
 }
@@ -82,7 +99,8 @@ export function tooltip(msg?: string | null): Attachment<HTMLElement> {
     ];
 
     return () => {
-      forceHide();
+      clearTimeout(hoverTimeout);
+      tooltipState.dismissAnchor(tooltipId);
       if (managedAriaLabel) element.removeAttribute('aria-label');
       element.style.anchorName = prevAnchor;
       for (const off of offs) off();

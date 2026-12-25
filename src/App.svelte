@@ -8,7 +8,6 @@ import { appState } from '$lib/core/app.svelte';
 import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
 import { sync } from '$lib/services/sync';
-import { promoteToTopLayer } from '$lib/utils';
 import Catalog from './components/business/Catalog.svelte';
 import Header from './components/business/Header.svelte';
 import LoadingSkeleton from './components/business/LoadingSkeleton.svelte';
@@ -46,6 +45,18 @@ onMount(() => {
 function runConfirmAction(action: () => void) {
   appState.closeModal();
   action();
+}
+
+// Re-promote after modal transitions commit so toast stays above dialog backdrops.
+function keepToastOnTop(node: HTMLElement) {
+  void appState.modal;
+  void appState.toast;
+  if (!node.matches(':popover-open')) node.showPopover();
+  queueMicrotask(() => {
+    if (!node.isConnected) return;
+    if (node.matches(':popover-open')) node.hidePopover();
+    node.showPopover();
+  });
 }
 </script>
 
@@ -144,7 +155,7 @@ function runConfirmAction(action: () => void) {
       <Modal onClose={appState.closeModal} title={MESSAGES.UI.CONFIRM_ACTION}>
         <div class="space-y-5">
           <p
-            class="text-on-surface-variant text-sm leading-relaxed whitespace-pre-line text-pretty"
+            class="text-on-surface-variant text-sm leading-relaxed whitespace-pre-line text-pretty wrap-anywhere"
           >
             {msg}
           </p>
@@ -185,7 +196,7 @@ function runConfirmAction(action: () => void) {
   >
     {#if appState.toast}
       <div
-        {@attach promoteToTopLayer}
+        {@attach keepToastOnTop}
         popover="manual"
         in:fly={{
           y: prefersReducedMotion.current ? 0 : 10,

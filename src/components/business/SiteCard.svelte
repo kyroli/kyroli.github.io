@@ -35,7 +35,7 @@ function handleKeyDown(e: KeyboardEvent & { currentTarget: HTMLDivElement }) {
 
 {#snippet content()}
   <div
-    class="relative z-10 shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-icon-container ring-1 ring-outline-variant/25 flex items-center justify-center overflow-hidden p-1.5 transition-transform duration-300 ease-[var(--ease-spring-fast-spatial)] group-hover:scale-105"
+    class="relative z-10 shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-icon-container ring-1 ring-outline-variant/25 flex items-center justify-center overflow-hidden p-1.5 scale-100 will-change-transform transition-transform duration-[var(--duration-spring-fast-spatial)] ease-[var(--ease-spring-fast-spatial)] group-hover:scale-105"
   >
     <img
       {@attach siteIcon(site.url)}

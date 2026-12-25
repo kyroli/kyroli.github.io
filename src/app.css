@@ -313,6 +313,7 @@ body.dnd-dragging * {
   margin: 0;
   position-area: block-start;
   position-try-fallbacks: flip-block;
+  position-visibility: anchor-visible;
   margin-block-end: 8px;
   transform-origin: center;
 }

@@ -2,6 +2,7 @@
 import { cubicOut } from 'svelte/easing';
 import { prefersReducedMotion } from 'svelte/motion';
 import { fade, scale } from 'svelte/transition';
+import { dndState } from '$lib/actions/dnd.svelte';
 import { siteIcon } from '$lib/actions/icon.svelte';
 import { tooltip } from '$lib/actions/tooltip.svelte';
 import { getPresetEngineIcon } from '$lib/config/search';
@@ -61,7 +62,7 @@ function openSite(url: string) {
 }
 
 function handleSearch() {
-  if (selectedIndex >= 0 && matchedSites[selectedIndex]) {
+  if (showResults && selectedIndex >= 0 && matchedSites[selectedIndex]) {
     openSite(matchedSites[selectedIndex].site.url);
     return;
   }
@@ -92,7 +93,7 @@ function handleInputKeydown(e: KeyboardEvent) {
 }
 
 function handleWindowKeydown(e: KeyboardEvent) {
-  if (appState.modal) return;
+  if (appState.modal || dndState.isDragging) return;
 
   const isEditable =
     e.target instanceof HTMLElement &&
@@ -205,31 +206,39 @@ const markClass = 'bg-primary-container/75 text-on-primary-container rounded-xs'
           isFocused = true;
           if (engineMenuEl?.matches(':popover-open')) engineMenuEl.hidePopover();
         }}
-        onblur={() => (isFocused = false)}
+        onblur={() => {
+          isFocused = false;
+          selectedIndex = -1;
+        }}
         oninput={() => (selectedIndex = -1)}
         onkeydown={handleInputKeydown}
         class="w-full h-full bg-transparent border-none outline-none pl-2 pr-2 text-[15px] text-on-surface placeholder:text-on-surface-variant/75"
         placeholder={searchPlaceholder}
       >
 
-      {#if search.trim().length > 0}
-        <button
-          type="submit"
-          transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
-          class={submitBtnClass}
-          {@attach tooltip(MESSAGES.UI.SEARCH)}
-        >
-          <Icon name="search" class="w-4 h-4" />
-        </button>
-      {:else if !isFocused}
-        <kbd
-          aria-hidden="true"
-          transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
-          class="search-kbd-hint hidden md:inline-flex pointer-events-none select-none mr-3 h-6 min-w-6 px-1.5 items-center justify-center rounded-md border border-outline-variant/65 bg-surface-container/75 font-mono text-[11px] font-medium text-on-surface-variant/70 text-trim shrink-0"
-        >
-          /
-        </kbd>
-      {/if}
+      <div class="grid shrink-0 items-center justify-items-end">
+        {#if search.trim().length > 0}
+          <button
+            type="submit"
+            transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+            onoutrostart={(e) => {
+              e.currentTarget.style.pointerEvents = 'none';
+            }}
+            class={['col-start-1 row-start-1', submitBtnClass]}
+            {@attach tooltip(MESSAGES.UI.SEARCH)}
+          >
+            <Icon name="search" class="w-4 h-4" />
+          </button>
+        {:else if !isFocused}
+          <kbd
+            aria-hidden="true"
+            transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+            class="col-start-1 row-start-1 search-kbd-hint hidden md:inline-flex pointer-events-none select-none mr-3 h-6 min-w-6 px-1.5 items-center justify-center rounded-md border border-outline-variant/65 bg-surface-container/75 font-mono text-[11px] font-medium text-on-surface-variant/70 text-trim shrink-0"
+          >
+            /
+          </kbd>
+        {/if}
+      </div>
     </form>
   </div>
 
@@ -279,7 +288,7 @@ const markClass = 'bg-primary-container/75 text-on-primary-container rounded-xs'
 
           <span
             class={[
-              'text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0',
+              'text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0 max-w-[35%] truncate',
               selectedIndex === idx
                 ? 'bg-surface/35 text-on-secondary-container'
                 : 'bg-surface-container-high text-on-surface-variant'

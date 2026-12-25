@@ -229,16 +229,19 @@ class DndEngine {
       this.#ghostEl.style.transform = `translate3d(${ghostLeft}px, ${ghostTop}px, 0) scale(1.05)`;
     }
 
-    const centerX = ghostLeft + this.#ghostW / 2 + window.scrollX;
-    const centerY = ghostTop + this.#ghostH / 2 + window.scrollY;
+    const hitX = ghostLeft + this.#ghostW / 2 + window.scrollX;
+    // Group ghosts can exceed half the viewport height, so use pointer Y to avoid clamp deadlocks.
+    const hitY =
+      this.type === 'group'
+        ? this.#inputY + window.scrollY
+        : ghostTop + this.#ghostH / 2 + window.scrollY;
 
-    const dist =
-      Math.abs(centerX - this.#lastCollisionX) + Math.abs(centerY - this.#lastCollisionY);
+    const dist = Math.abs(hitX - this.#lastCollisionX) + Math.abs(hitY - this.#lastCollisionY);
 
     if (dist > 1 || scrolled || layoutChanged) {
-      this.#updateCollision(centerX, centerY);
-      this.#lastCollisionX = centerX;
-      this.#lastCollisionY = centerY;
+      this.#updateCollision(hitX, hitY);
+      this.#lastCollisionX = hitX;
+      this.#lastCollisionY = hitY;
     }
 
     if (scrolled || this.#needsSnapshot) {

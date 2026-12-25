@@ -59,7 +59,7 @@ let {
 
     <div
       inert={!appState.isEditMode}
-      class="flex items-center gap-2 transition duration-200 motion-reduce:translate-x-0 inert:opacity-0 inert:-translate-x-2 inert:pointer-events-none"
+      class="flex items-center gap-2 transition duration-[var(--duration-spring-default-effects)] inert:opacity-0 motion-safe:inert:-translate-x-2 inert:pointer-events-none"
     >
       <div
         class="hidden md:flex items-center justify-center relative w-9 h-9 cursor-grab text-on-surface-variant hover:text-primary bg-surface-container-low border border-outline-variant/50 m3-state m3-morph-pill"

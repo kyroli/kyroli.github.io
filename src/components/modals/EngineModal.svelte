@@ -21,6 +21,8 @@ let isFormOpen = $state(false);
 let name = $state('');
 let url = $state('');
 let error = $state('');
+let shouldRestoreFocus = false;
+let returnFocusEngineId: string | null = null;
 
 const modalTitle = $derived(
   !isFormOpen
@@ -31,6 +33,8 @@ const modalTitle = $derived(
 );
 
 function openCreate() {
+  shouldRestoreFocus = true;
+  returnFocusEngineId = null;
   editingId = null;
   name = '';
   url = '';
@@ -39,11 +43,28 @@ function openCreate() {
 }
 
 function openEdit(engine: SearchEngine) {
+  shouldRestoreFocus = true;
+  returnFocusEngineId = engine.id;
   editingId = engine.id;
   name = engine.name;
   url = engine.url;
   error = '';
   isFormOpen = true;
+}
+
+function focusFormInput(form: HTMLFormElement) {
+  form.querySelector<HTMLElement>('input')?.focus();
+}
+
+function restoreListFocus(container: HTMLDivElement) {
+  if (!shouldRestoreFocus) return;
+  shouldRestoreFocus = false;
+  const target = returnFocusEngineId
+    ? container.querySelector<HTMLElement>(
+        `[data-engine-edit="${CSS.escape(returnFocusEngineId)}"]`
+      )
+    : null;
+  (target ?? container.querySelector<HTMLElement>('[data-engine-add]'))?.focus();
 }
 
 function closeForm() {
@@ -86,6 +107,7 @@ const rowActionClass =
 <Modal {onClose} title={modalTitle} error={isFormOpen ? error : ''}>
   {#if isFormOpen}
     <form
+      {@attach focusFormInput}
       onsubmit={(e) => {
         e.preventDefault();
         handleSave();
@@ -123,7 +145,7 @@ const rowActionClass =
       </div>
     </form>
   {:else}
-    <div class="flex flex-col gap-3">
+    <div {@attach restoreListFocus} class="flex flex-col gap-3">
       <div class="max-h-[300px] overflow-y-auto scrollbar-thin flex flex-col gap-1.5 pr-0.5">
         {#each dataState.engines as engine, index (engine.id)}
           {const presetIcon = $derived(getPresetEngineIcon(engine))}
@@ -179,6 +201,7 @@ const rowActionClass =
               </button>
               <button
                 type="button"
+                data-engine-edit={engine.id}
                 onclick={() => openEdit(engine)}
                 class={rowActionClass}
                 {@attach tooltip(MESSAGES.MODAL.ENGINE_EDIT)}
@@ -209,7 +232,7 @@ const rowActionClass =
           {MESSAGES.MODAL.ENGINE_RESET}
         </Button>
 
-        <Button variant="tonal" onclick={openCreate}>
+        <Button variant="tonal" data-engine-add onclick={openCreate}>
           <Icon name="plus" class="w-4 h-4" />
           {MESSAGES.MODAL.ENGINE_ADD}
         </Button>
