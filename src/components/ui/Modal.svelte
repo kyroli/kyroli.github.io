@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
+import { fade } from 'svelte/transition';
 import { tooltip } from '$lib/actions/tooltip.svelte';
 import { ANIMATION_SPEED } from '$lib/constants';
 import { MESSAGES } from '$lib/i18n';
@@ -8,14 +9,18 @@ import Icon from './Icon.svelte';
 let {
   children,
   onClose,
-  title
+  title,
+  error = ''
 }: {
   children: Snippet;
   onClose: () => void;
   title: string;
+  error?: string;
 } = $props();
 
-const titleId = $props.id();
+const uid = $props.id();
+const titleId = `${uid}-title`;
+const dialogId = `${uid}-dialog`;
 
 function modalEnter(node: HTMLDialogElement) {
   if (!node.open) {
@@ -38,12 +43,13 @@ function modalExit(node: HTMLDialogElement) {
 }
 
 const dialogStyles =
-  'modal-dialog m-auto w-[calc(100%-2rem)] sm:w-full max-w-[400px] rounded-[28px] p-6 max-h-[90dvh] overflow-y-auto bg-surface-overlay ring-1 ring-outline-variant/40 text-on-surface shadow-level-3 border-none outline-none backdrop:bg-black/32';
+  'modal-dialog m-auto w-[calc(100%-2rem)] sm:w-full max-w-[400px] rounded-[28px] p-6 max-h-[90dvh] overflow-y-auto bg-surface-overlay border border-outline-variant/55 text-on-surface shadow-level-3 outline-none backdrop:bg-black/35 backdrop:backdrop-blur-[2px]';
 
-const titleClass = 'text-[22px] font-semibold tracking-tight text-on-surface leading-7 m-0';
+const titleClass = 'text-[20px] font-semibold tracking-tight text-on-surface leading-7 m-0';
 </script>
 
 <dialog
+  id={dialogId}
   closedby="any"
   aria-labelledby={titleId}
   class={dialogStyles}
@@ -57,7 +63,8 @@ const titleClass = 'text-[22px] font-semibold tracking-tight text-on-surface lea
       <div class="flex items-center gap-1 -mr-2">
         <button
           type="button"
-          onclick={onClose}
+          commandfor={dialogId}
+          command="close"
           class="relative w-10 h-10 flex items-center justify-center text-on-surface-variant m3-state m3-morph-pill cursor-pointer"
           {@attach tooltip(MESSAGES.UI.CANCEL)}
         >
@@ -65,6 +72,16 @@ const titleClass = 'text-[22px] font-semibold tracking-tight text-on-surface lea
         </button>
       </div>
     </div>
+
+    {#if error}
+      <div
+        role="alert"
+        transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+        class="bg-error-container text-on-error-container rounded-2xl px-4 py-3 text-xs font-medium"
+      >
+        {error}
+      </div>
+    {/if}
 
     {@render children()}
   </div>

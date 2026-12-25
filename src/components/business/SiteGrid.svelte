@@ -14,68 +14,82 @@ import Icon from '../ui/Icon.svelte';
 import { observeGroup } from './Catalog.svelte';
 import SiteGroup from './SiteGroup.svelte';
 
+function buildGroupDragPreview(
+  groups: readonly VisualGroup[],
+  draggedId: string,
+  hoverIndex: number | null
+): VisualGroup[] {
+  const next = groups.slice();
+  const srcIdx = next.findIndex((g) => g.id === draggedId);
+  if (srcIdx === -1) return next;
+
+  const [sourceGroup] = next.splice(srcIdx, 1);
+  next.splice(hoverIndex ?? srcIdx, 0, { ...sourceGroup, isPlaceholder: true });
+  return next;
+}
+
+function buildSiteDragPreview(
+  groups: readonly VisualGroup[],
+  draggedId: string,
+  hoverGroupId: string | null,
+  hoverIndex: number | null
+): VisualGroup[] {
+  const next = groups.slice();
+  let sourceSite: VisualSite | null = null;
+  let srcGroupIdx = -1;
+  let srcSiteIdx = -1;
+
+  for (let i = 0; i < next.length; i++) {
+    const siteIdx = next[i].sites.findIndex((s) => s.id === draggedId);
+    if (siteIdx !== -1) {
+      srcGroupIdx = i;
+      srcSiteIdx = siteIdx;
+      sourceSite = next[i].sites[siteIdx];
+      break;
+    }
+  }
+
+  if (!sourceSite || srcGroupIdx === -1) return next;
+
+  next[srcGroupIdx] = {
+    ...next[srcGroupIdx],
+    sites: next[srcGroupIdx].sites.slice()
+  };
+  next[srcGroupIdx].sites.splice(srcSiteIdx, 1);
+
+  const targetGroupIdx = next.findIndex((g) => g.id === hoverGroupId);
+  if (targetGroupIdx !== -1) {
+    if (targetGroupIdx !== srcGroupIdx) {
+      next[targetGroupIdx] = {
+        ...next[targetGroupIdx],
+        sites: next[targetGroupIdx].sites.slice()
+      };
+    }
+    const insertIndex = hoverIndex ?? next[targetGroupIdx].sites.length;
+    next[targetGroupIdx].sites.splice(insertIndex, 0, {
+      ...sourceSite,
+      isPlaceholder: true
+    });
+  }
+
+  return next;
+}
+
 const visualGroups = $derived.by<VisualGroup[]>(() => {
-  if (!dndState.isDragging || !dndState.draggedId) {
-    return dataState.groups as VisualGroup[];
-  }
-
-  const groupsCopy = dataState.groups.slice() as VisualGroup[];
-
+  const base: VisualGroup[] = dataState.groups;
+  if (!dndState.isDragging || !dndState.draggedId) return base;
   if (dndState.type === 'group') {
-    const srcIdx = groupsCopy.findIndex((g) => g.id === dndState.draggedId);
-    if (srcIdx === -1) return groupsCopy;
-
-    const [sourceGroup] = groupsCopy.splice(srcIdx, 1);
-    let insertIdx = dndState.hoverIndex ?? srcIdx;
-    if (insertIdx < 0) insertIdx = 0;
-
-    groupsCopy.splice(insertIdx, 0, { ...sourceGroup, isPlaceholder: true });
-    return groupsCopy;
+    return buildGroupDragPreview(base, dndState.draggedId, dndState.hoverIndex);
   }
-
   if (dndState.type === 'site') {
-    let sourceSite: VisualSite | null = null;
-    let srcGroupIdx = -1;
-    let srcSiteIdx = -1;
-
-    for (let i = 0; i < groupsCopy.length; i++) {
-      const siteIdx = groupsCopy[i].sites.findIndex((s) => s.id === dndState.draggedId);
-      if (siteIdx !== -1) {
-        srcGroupIdx = i;
-        srcSiteIdx = siteIdx;
-        sourceSite = groupsCopy[i].sites[siteIdx];
-        break;
-      }
-    }
-
-    if (!sourceSite || srcGroupIdx === -1) return groupsCopy;
-    const targetGroupIdx = groupsCopy.findIndex((g) => g.id === dndState.hoverGroupId);
-
-    groupsCopy[srcGroupIdx] = {
-      ...groupsCopy[srcGroupIdx],
-      sites: groupsCopy[srcGroupIdx].sites.slice()
-    };
-    groupsCopy[srcGroupIdx].sites.splice(srcSiteIdx, 1);
-    if (targetGroupIdx !== -1) {
-      if (targetGroupIdx !== srcGroupIdx) {
-        groupsCopy[targetGroupIdx] = {
-          ...groupsCopy[targetGroupIdx],
-          sites: groupsCopy[targetGroupIdx].sites.slice()
-        };
-      }
-      let insertIndex = dndState.hoverIndex ?? groupsCopy[targetGroupIdx].sites.length;
-      if (insertIndex < 0) insertIndex = 0;
-
-      groupsCopy[targetGroupIdx].sites.splice(insertIndex, 0, {
-        ...sourceSite,
-        isPlaceholder: true
-      });
-    }
-
-    return groupsCopy;
+    return buildSiteDragPreview(
+      base,
+      dndState.draggedId,
+      dndState.hoverGroupId,
+      dndState.hoverIndex
+    );
   }
-
-  return groupsCopy;
+  return base;
 });
 
 $effect(() => {
@@ -101,7 +115,7 @@ function handleDeleteGroup(groupName: string, groupId: string) {
 }
 </script>
 
-<div class="w-full flex flex-col gap-6 sm:gap-8 pt-4 sm:pt-6 pb-0">
+<div class="w-full flex flex-col gap-6 sm:gap-8 pt-2 sm:pt-4 pb-0">
   {#each visualGroups as group (group.id)}
     <div
       class="w-full scroll-mt-16 xl:scroll-mt-8"
@@ -114,7 +128,7 @@ function handleDeleteGroup(groupName: string, groupId: string) {
     >
       {#if group.isPlaceholder}
         <div
-          class="w-full rounded-2xl border-2 border-dashed border-primary/50 bg-primary-container/35 box-border min-h-[72px]"
+          class="w-full rounded-2xl border-2 border-dashed border-primary/50 bg-primary-container/35 box-border min-h-[66px] sm:min-h-[72px]"
           style:height="{dndState.sourceHeight}px"
         ></div>
       {:else}

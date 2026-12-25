@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f4f4f5">
     <link rel="icon" type="image/svg+xml" href="/src/assets/globe.svg">
     <link rel="preconnect" href="https://api.github.com" crossorigin>
     <link rel="preconnect" href="https://a.favicon.im">
@@ -13,6 +14,7 @@
     const saved = localStorage.getItem('nav_theme');
     if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0f0f11');
     }
     </script>
   </head>

@@ -12,15 +12,15 @@ interface TooltipPayload {
 class TooltipManager {
   current = $state<TooltipPayload | null>(null);
 
-  show = (msg: string, anchorName: string) => {
+  show(msg: string, anchorName: string) {
     this.current = { msg, anchorName };
-  };
+  }
 
-  hide = (anchorName?: string) => {
+  hide(anchorName?: string) {
     if (this.current && (!anchorName || this.current.anchorName === anchorName)) {
       this.current = null;
     }
-  };
+  }
 }
 
 export const tooltipState = new TooltipManager();
@@ -60,7 +60,7 @@ export function tooltip(msg?: string | null): Attachment<HTMLElement> {
     };
 
     const onMouseEnter = () => {
-      const popoverTargetId = element.getAttribute('popovertarget');
+      const popoverTargetId = element.getAttribute('commandfor');
       if (popoverTargetId && document.getElementById(popoverTargetId)?.matches(':popover-open')) {
         return;
       }

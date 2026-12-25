@@ -46,7 +46,7 @@ function handleSave() {
     }
     onClose();
   } catch (e: unknown) {
-    error = e instanceof Error ? e.message : MESSAGES.TOAST.UNKNOWN_ERROR;
+    error = Error.isError(e) ? e.message : MESSAGES.TOAST.UNKNOWN_ERROR;
   }
 }
 </script>

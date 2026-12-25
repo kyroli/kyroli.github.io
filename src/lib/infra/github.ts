@@ -1,18 +1,31 @@
-import type { GithubConfig, NavData, RemoteFile } from '../types';
+import type { GithubConfig, NavData, RemoteFile } from '../types.ts';
 
+const API_BASE = 'https://api.github.com/repos';
 const COMMIT_MSG = 'update profile via Kilonova';
 
 export const GITHUB_ERRORS = {
   TOKEN_INVALID: 'TOKEN_INVALID',
+  FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
   INVALID_REPO_FORMAT: 'INVALID_REPO_FORMAT'
 } as const;
 
-const API_BASE = 'https://api.github.com/repos';
+const STATUS_ERRORS: Record<number, string> = {
+  401: GITHUB_ERRORS.TOKEN_INVALID,
+  403: GITHUB_ERRORS.FORBIDDEN,
+  404: GITHUB_ERRORS.NOT_FOUND,
+  409: GITHUB_ERRORS.CONFLICT,
+  422: GITHUB_ERRORS.VALIDATION_FAILED
+};
 
 export class GithubClient {
-  constructor(private config: GithubConfig) {}
+  #config: GithubConfig;
+
+  constructor(config: GithubConfig) {
+    this.#config = config;
+  }
 
   static parseRepoPath(path: string): { owner: string; repo: string } {
     const parts = path.split('/').map((s) => s.trim());
@@ -23,31 +36,34 @@ export class GithubClient {
     return { owner: parts[0], repo: parts[1] };
   }
 
-  private get headers() {
+  get #headers() {
     return {
-      Authorization: `Bearer ${this.config.token}`,
+      Authorization: `Bearer ${this.#config.token}`,
       Accept: 'application/vnd.github.v3+json',
       'Content-Type': 'application/json'
     };
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const url = `${API_BASE}/${this.config.owner}/${this.config.repo}${endpoint}`;
-    const res = await fetch(url, { ...options, headers: this.headers });
+  async #request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${API_BASE}/${this.#config.owner}/${this.#config.repo}${endpoint}`;
+    const res = await fetch(url, { cache: 'no-cache', ...options, headers: this.#headers });
 
-    if (res.status === 401) throw new Error(GITHUB_ERRORS.TOKEN_INVALID);
-    if (res.status === 404) throw new Error(GITHUB_ERRORS.NOT_FOUND);
-    if (res.status === 409) throw new Error(GITHUB_ERRORS.CONFLICT);
+    const mappedError = STATUS_ERRORS[res.status];
+    if (mappedError) throw new Error(mappedError);
     if (!res.ok) throw new Error(`HTTP_ERROR_${res.status}`);
 
     return res.json() as Promise<T>;
   }
 
-  async getFile(path: string = 'profile.json', signal?: AbortSignal): Promise<RemoteFile | null> {
+  async verifyRepository(signal?: AbortSignal): Promise<void> {
+    await this.#request('', { signal });
+  }
+
+  async getFile(path: string, signal?: AbortSignal): Promise<RemoteFile | null> {
     try {
-      return await this.request<RemoteFile>(`/contents/${path}`, { signal });
+      return await this.#request<RemoteFile>(`/contents/${path}`, { signal });
     } catch (e: unknown) {
-      if (e instanceof Error && e.message === GITHUB_ERRORS.NOT_FOUND) return null;
+      if (Error.isError(e) && e.message === GITHUB_ERRORS.NOT_FOUND) return null;
       throw e;
     }
   }
@@ -59,18 +75,11 @@ export class GithubClient {
     signal?: AbortSignal
   ): Promise<{ sha: string }> {
     const jsonStr = JSON.stringify(content, null, 2);
-
     const base64Content = new TextEncoder().encode(jsonStr).toBase64();
 
-    const body = {
-      message: COMMIT_MSG,
-      content: base64Content,
-      sha
-    };
-
-    const res = await this.request<{ content: { sha: string } }>(`/contents/${path}`, {
+    const res = await this.#request<{ content: { sha: string } }>(`/contents/${path}`, {
       method: 'PUT',
-      body: JSON.stringify(body),
+      body: JSON.stringify({ message: COMMIT_MSG, content: base64Content, sha }),
       signal
     });
 

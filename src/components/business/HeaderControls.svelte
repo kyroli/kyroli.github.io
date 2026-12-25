@@ -10,6 +10,8 @@ import { sync } from '$lib/services/sync';
 import Button from '../ui/Button.svelte';
 import Icon, { type IconName } from '../ui/Icon.svelte';
 
+const SPIN_CLASS = 'motion-safe:animate-spin motion-reduce:animate-[spin_6s_linear_infinite]';
+
 const isSyncing = $derived(
   dataState.syncStatus === 'syncing' || dataState.syncStatus === 'checking'
 );
@@ -35,8 +37,7 @@ const syncStatusConfig = $derived.by<{ icon: IconName; color: string; title: str
   if (isSyncing)
     return {
       icon: 'loader',
-      color:
-        'text-primary motion-safe:animate-spin motion-reduce:animate-[spin_6s_linear_infinite]',
+      color: `text-primary ${SPIN_CLASS}`,
       title: MESSAGES.UI.STATUS_SYNCING
     };
   if (dataState.isDirty)
@@ -59,7 +60,13 @@ const canClickStatus = $derived(
 function openConflictConfirm() {
   appState.openConfirm({
     msg: MESSAGES.CONFIRM.CONFLICT_FORCE,
-    onConfirm: handleForcePush
+    confirmLabel: MESSAGES.UI.OVERWRITE_CLOUD,
+    isDestructive: true,
+    onConfirm: handleForcePush,
+    secondaryAction: {
+      label: MESSAGES.UI.USE_CLOUD,
+      onClick: resetToCloud
+    }
   });
 }
 
@@ -94,7 +101,7 @@ $effect(() => {
 
 function getSafeErrorMessage(e: unknown): string {
   if (dataState.syncError) return dataState.syncError;
-  if (e instanceof Error) return e.message;
+  if (Error.isError(e)) return e.message;
   return MESSAGES.ERRORS.UNKNOWN;
 }
 
@@ -110,12 +117,18 @@ async function handleForcePush() {
   }
 }
 
-function handleEditClick() {
-  if (!dataState.hasToken) {
-    appState.showToast(MESSAGES.TOAST.CONFIG_MISSING, 'error');
-    return;
+async function resetToCloud() {
+  try {
+    await sync.resetToRemote();
+    if (dataState.syncStatus === 'success') {
+      if (appState.isEditMode) {
+        appState.toggleEditMode();
+      }
+      appState.showToast(MESSAGES.TOAST.RESET_SUCCESS, 'success');
+    }
+  } catch (e: unknown) {
+    appState.showToast(getSafeErrorMessage(e), 'error');
   }
-  appState.toggleEditMode();
 }
 
 async function handleSync() {
@@ -136,20 +149,11 @@ async function handleSync() {
 function handleReset() {
   appState.openConfirm({
     msg: MESSAGES.CONFIRM.DISCARD_CHANGES,
-    onConfirm: async () => {
-      try {
-        await sync.resetToRemote();
-        if (dataState.syncStatus === 'success') {
-          appState.toggleEditMode();
-          appState.showToast(MESSAGES.TOAST.RESET_SUCCESS, 'success');
-        }
-      } catch (e: unknown) {
-        appState.showToast(getSafeErrorMessage(e), 'error');
-      }
-    },
+    onConfirm: resetToCloud,
     isDestructive: true
   });
 }
+
 // Disable pointer and focus on exiting controls during the overlapping fade transition.
 function onGroupOutroStart(e: CustomEvent & { currentTarget: HTMLDivElement }) {
   e.currentTarget.inert = true;
@@ -182,7 +186,7 @@ function onGroupIntroStart(e: CustomEvent & { currentTarget: HTMLDivElement }) {
       <div
         role="img"
         aria-label={syncStatusConfig.title}
-        class="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-surface-container text-on-surface-variant"
+        class="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-surface-container border border-outline-variant/35 text-on-surface-variant"
         {@attach tooltip(syncStatusConfig.title)}
       >
         <Icon name={syncStatusConfig.icon} class={['w-4 h-4', syncStatusConfig.color]} />
@@ -207,34 +211,33 @@ function onGroupIntroStart(e: CustomEvent & { currentTarget: HTMLDivElement }) {
             <Icon name="x" class="w-5 h-5" />
           </Button>
 
-          <Button
-            variant="primary"
-            size="icon"
-            onclick={handleSync}
-            title={isSyncing ? MESSAGES.UI.SYNCING : MESSAGES.UI.SAVE_AND_SYNC}
-            disabled={!dataState.isDirty || isSyncing}
-            class="tap-target"
-          >
-            {#if isSyncing}
-              <Icon
-                name="loader"
-                class="w-5 h-5 motion-safe:animate-spin motion-reduce:animate-[spin_6s_linear_infinite]"
-              />
-            {:else}
-              <Icon name="save" class="w-5 h-5" />
-            {/if}
-          </Button>
+          {#if dataState.hasToken}
+            <Button
+              variant="primary"
+              size="icon"
+              onclick={handleSync}
+              title={isSyncing ? MESSAGES.UI.SYNCING : MESSAGES.UI.SAVE_AND_SYNC}
+              disabled={!dataState.isDirty || isSyncing}
+              class="tap-target"
+            >
+              {#if isSyncing}
+                <Icon name="loader" class={['w-5 h-5', SPIN_CLASS]} />
+              {:else}
+                <Icon name="save" class="w-5 h-5" />
+              {/if}
+            </Button>
 
-          <Button
-            variant="error-tonal"
-            size="icon"
-            onclick={handleReset}
-            title={MESSAGES.UI.RESET}
-            disabled={!dataState.isDirty || isSyncing}
-            class="tap-target"
-          >
-            <Icon name="rotate-ccw" class="w-5 h-5" />
-          </Button>
+            <Button
+              variant="error-tonal"
+              size="icon"
+              onclick={handleReset}
+              title={MESSAGES.UI.RESET}
+              disabled={!dataState.isDirty || isSyncing}
+              class="tap-target"
+            >
+              <Icon name="rotate-ccw" class="w-5 h-5" />
+            </Button>
+          {/if}
         </div>
       {:else}
         <div
@@ -256,7 +259,7 @@ function onGroupIntroStart(e: CustomEvent & { currentTarget: HTMLDivElement }) {
           <Button
             variant="surface"
             size="icon"
-            onclick={handleEditClick}
+            onclick={appState.toggleEditMode}
             title={MESSAGES.UI.TIP_ENTER_EDIT}
             class="tap-target"
           >

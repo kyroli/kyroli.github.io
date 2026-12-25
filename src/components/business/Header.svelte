@@ -12,8 +12,10 @@ const logoHref = $derived(
 );
 </script>
 
-<div class="w-full mt-6 mb-6 sm:mt-8 sm:mb-8 relative">
-  <header class="w-full grid grid-cols-2 md:grid-cols-[auto_1fr_auto] items-center gap-4">
+<div class="w-full pt-5 pb-4 sm:pt-7 sm:pb-6 relative">
+  <header
+    class="w-full grid grid-cols-2 md:grid-cols-[auto_1fr_auto] xl:grid-cols-[1fr_minmax(0,680px)_1fr] items-center gap-3 sm:gap-4"
+  >
     <div class="justify-self-start flex min-w-0">
       <a
         href={logoHref}
@@ -40,7 +42,9 @@ const logoHref = $derived(
           />
           <path d="M4.0 11.45A10.1 3.75-24 1 0 18.35 5.75A9.75 3.05-24 1 1 4.0 11.45Z" />
         </svg>
-        <h1 class="font-semibold text-[22px] tracking-tight text-on-surface leading-none">
+        <h1
+          class="font-semibold text-[21px] sm:text-[22px] tracking-[-0.025em] text-on-surface leading-none text-trim"
+        >
           {MESSAGES.UI.APP_NAME}
         </h1>
       </a>

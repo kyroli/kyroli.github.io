@@ -1,7 +1,6 @@
 <script lang="ts">
-import { fade } from 'svelte/transition';
+import { untrack } from 'svelte';
 import { tooltip } from '$lib/actions/tooltip.svelte';
-import { ANIMATION_SPEED } from '$lib/constants';
 import { appState } from '$lib/core/app.svelte';
 import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
@@ -13,10 +12,12 @@ import Modal from '../ui/Modal.svelte';
 
 let { onClose }: { onClose: () => void } = $props();
 
-let repoPath = $state(
+const currentRepo = $derived(
   dataState.config.owner ? `${dataState.config.owner}/${dataState.config.repo}` : ''
 );
-let token = $state(dataState.config.token || '');
+
+let repoPath = $state(untrack(() => currentRepo));
+let token = $state(dataState.config.token);
 
 let isSaving = $state(false);
 let globalError = $state('');
@@ -29,11 +30,8 @@ async function handleSave() {
 
   const trimmedRepo = repoPath.trim();
   const trimmedToken = token.trim();
-  const currentRepo = dataState.config.owner
-    ? `${dataState.config.owner}/${dataState.config.repo}`
-    : '';
 
-  if (trimmedRepo === currentRepo && trimmedToken === (dataState.config.token || '')) {
+  if (trimmedRepo === currentRepo && trimmedToken === dataState.config.token) {
     onClose();
     return;
   }
@@ -57,10 +55,22 @@ async function handleSave() {
       }
     }
   } catch (e: unknown) {
-    globalError = e instanceof Error ? e.message : MESSAGES.TOAST.UNKNOWN_ERROR;
+    globalError = Error.isError(e) ? e.message : MESSAGES.TOAST.UNKNOWN_ERROR;
   } finally {
     isSaving = false;
   }
+}
+
+function handleDisconnect() {
+  appState.openConfirm({
+    msg: MESSAGES.CONFIRM.DISCONNECT,
+    confirmLabel: MESSAGES.MODAL.DISCONNECT,
+    isDestructive: true,
+    onConfirm: () => {
+      sync.disconnect();
+      appState.showToast(MESSAGES.TOAST.CONFIG_DISCONNECTED, 'success');
+    }
+  });
 }
 
 function handleExport() {
@@ -69,7 +79,7 @@ function handleExport() {
     manager.exportData();
     appState.showToast(MESSAGES.TOAST.BACKUP_DOWNLOADED, 'success');
   } catch (e: unknown) {
-    globalError = e instanceof Error ? e.message : MESSAGES.TOAST.UNKNOWN_ERROR;
+    globalError = Error.isError(e) ? e.message : MESSAGES.TOAST.UNKNOWN_ERROR;
   }
 }
 
@@ -86,7 +96,7 @@ function handleFileImport(e: Event & { currentTarget: HTMLInputElement }) {
           await manager.importData(file);
           appState.showToast(MESSAGES.TOAST.RESTORE_SUCCESS, 'success');
         } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : MESSAGES.TOAST.IMPORT_FAIL_FORMAT;
+          const message = Error.isError(err) ? err.message : MESSAGES.TOAST.IMPORT_FAIL_FORMAT;
           appState.showToast(message, 'error');
         }
       },
@@ -96,24 +106,12 @@ function handleFileImport(e: Event & { currentTarget: HTMLInputElement }) {
   }
 }
 
-const errorBannerClass =
-  'bg-error-container text-on-error-container rounded-2xl px-4 py-3 text-xs font-medium';
 const footerClass =
   'mt-5 pt-4 border-t border-outline-variant/60 flex items-center justify-center gap-2 text-xs font-medium';
 const actionBtnClass = 'relative px-3 py-1.5 text-primary m3-state m3-morph-pill cursor-pointer';
 </script>
 
-<Modal {onClose} title={MESSAGES.MODAL.CONFIG_TITLE}>
-  {#if globalError}
-    <div
-      role="alert"
-      transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
-      class={errorBannerClass}
-    >
-      {globalError}
-    </div>
-  {/if}
-
+<Modal {onClose} title={MESSAGES.MODAL.CONFIG_TITLE} error={globalError}>
   <form
     onsubmit={(e) => {
       e.preventDefault();
@@ -170,10 +168,21 @@ const actionBtnClass = 'relative px-3 py-1.5 text-primary m3-state m3-morph-pill
     >
       {MESSAGES.MODAL.IMPORT_DATA}
     </button>
+    {#if dataState.hasToken}
+      <span class="text-outline-variant" aria-hidden="true">|</span>
+      <button
+        type="button"
+        onclick={handleDisconnect}
+        class="relative px-3 py-1.5 text-error [--state-color:var(--color-error)] m3-state m3-morph-pill cursor-pointer"
+        {@attach tooltip(MESSAGES.MODAL.DISCONNECT_TITLE)}
+      >
+        {MESSAGES.MODAL.DISCONNECT}
+      </button>
+    {/if}
     <input
       bind:this={importInput}
       type="file"
-      accept=".json"
+      accept=".json,.html,.htm"
       class="hidden"
       onchange={handleFileImport}
     >

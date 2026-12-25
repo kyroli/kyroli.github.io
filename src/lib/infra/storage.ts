@@ -30,7 +30,11 @@ export const storage = {
   },
 
   set config(v: GithubConfig) {
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(v));
+    if (v.owner || v.repo || v.token) {
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(v));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.CONFIG);
+    }
   },
 
   get data(): NavData {
@@ -46,7 +50,8 @@ export const storage = {
   },
 
   set sha(v: string) {
-    localStorage.setItem(STORAGE_KEYS.SHA, v);
+    if (v) localStorage.setItem(STORAGE_KEYS.SHA, v);
+    else localStorage.removeItem(STORAGE_KEYS.SHA);
   },
 
   get dirty(): boolean {

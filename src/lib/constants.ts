@@ -1,6 +1,6 @@
 export const UI_CONSTANTS = {
-  CARD_HEIGHT: 'h-[72px]',
-  GRID_LAYOUT: 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6'
+  CARD_HEIGHT: 'h-[66px] sm:h-[72px]',
+  GRID_LAYOUT: 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-5'
 } as const;
 
 export const ANIMATION_SPEED = {

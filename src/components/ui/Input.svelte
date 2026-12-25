@@ -26,8 +26,8 @@ const baseStyles =
   'w-full bg-surface-container-lowest/70 border rounded-xl px-4 py-3 text-sm text-on-surface outline-none transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-on-surface-variant/60';
 const stateStyles = $derived(
   error
-    ? 'border-error text-on-surface placeholder:text-error/50 focus:border-error focus:ring-1 focus:ring-error'
-    : 'border-outline hover:border-on-surface focus:border-primary focus:ring-1 focus:ring-primary user-invalid:border-error'
+    ? 'border-error text-on-surface placeholder:text-error/50 focus:border-error focus:ring-2 focus:ring-error/20'
+    : 'border-outline-variant hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/18 user-invalid:border-error'
 );
 
 const inputClass = $derived([baseStyles, stateStyles, className]);

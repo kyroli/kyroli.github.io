@@ -2,15 +2,25 @@
 import { cubicOut } from 'svelte/easing';
 import { prefersReducedMotion } from 'svelte/motion';
 import { fade, scale } from 'svelte/transition';
+import { siteIcon } from '$lib/actions/icon.svelte';
 import { tooltip } from '$lib/actions/tooltip.svelte';
-import { DEFAULT_ENGINE_ID, SEARCH_ENGINES } from '$lib/config/search';
+import { getPresetEngineIcon } from '$lib/config/search';
 import { ANIMATION_SPEED } from '$lib/constants';
 import { appState } from '$lib/core/app.svelte';
 import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
-import type { Site } from '$lib/types';
-import { getDomain, siteIcon } from '$lib/utils';
+import {
+  buildSearchUrl,
+  getHighlightSegments,
+  resolveEngineSampleUrl,
+  searchSites,
+  tokenizeQuery
+} from '$lib/search';
+import type { SearchEngine } from '$lib/types';
 import Icon from '../ui/Icon.svelte';
+
+const uid = $props.id();
+const listboxId = `${uid}-results`;
 
 let search = $state('');
 let inputEl = $state<HTMLInputElement | null>(null);
@@ -18,40 +28,31 @@ let engineMenuEl = $state<HTMLDivElement | null>(null);
 let isFocused = $state(false);
 let selectedIndex = $state(-1);
 
-function popoverEnter(node: Element) {
-  if (node instanceof HTMLElement && !node.matches(':popover-open')) {
+function popoverEnter(node: HTMLElement) {
+  if (!node.matches(':popover-open')) {
     node.showPopover();
   }
   return { duration: 0 };
 }
 
-function popoverExit(node: Element) {
-  if (node instanceof HTMLElement && node.matches(':popover-open')) {
+function popoverExit(node: HTMLElement) {
+  if (node.matches(':popover-open')) {
     node.hidePopover();
   }
   return { duration: ANIMATION_SPEED.FADE_FAST };
 }
 
 const activeEngine = $derived(
-  SEARCH_ENGINES[appState.currentEngineId] ?? SEARCH_ENGINES[DEFAULT_ENGINE_ID]
+  dataState.engines.find((e) => e.id === appState.currentEngineId) ?? dataState.engines[0]
 );
+const searchPlaceholder = $derived(MESSAGES.UI.SEARCH_PLACEHOLDER(activeEngine.name));
 
-const matchedSites = $derived.by(() => {
-  const query = search.trim().toLowerCase();
-  if (!query) return [];
-
-  const results: Array<{ site: Site; groupName: string; hostname: string }> = [];
-  for (const group of dataState.groups) {
-    for (const site of group.sites) {
-      const hostname = getDomain(site.url);
-      if (site.name.toLowerCase().includes(query) || hostname.toLowerCase().includes(query)) {
-        results.push({ site, groupName: group.name, hostname });
-        if (results.length >= 6) return results;
-      }
-    }
-  }
-  return results;
-});
+const queryTokens = $derived(tokenizeQuery(search));
+const matchedSites = $derived(searchSites(dataState.groups, search, 6));
+const showResults = $derived(isFocused && matchedSites.length > 0);
+const activeDescendantId = $derived(
+  showResults && selectedIndex >= 0 ? `${listboxId}-opt-${selectedIndex}` : undefined
+);
 
 function openSite(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer');
@@ -67,7 +68,7 @@ function handleSearch() {
 
   const query = search.trim();
   if (!query) return;
-  openSite(`${activeEngine.url}${encodeURIComponent(query)}`);
+  openSite(buildSearchUrl(activeEngine.url, query));
 }
 
 function handleInputKeydown(e: KeyboardEvent) {
@@ -93,49 +94,85 @@ function handleInputKeydown(e: KeyboardEvent) {
 function handleWindowKeydown(e: KeyboardEvent) {
   if (appState.modal) return;
 
-  if (
-    (e.key === '/' && document.activeElement !== inputEl) ||
-    ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')
-  ) {
+  const isEditable =
+    e.target instanceof HTMLElement &&
+    (e.target.matches('input, textarea, select') || e.target.isContentEditable);
+
+  const isSlashShortcut =
+    e.key === '/' &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !isEditable &&
+    document.activeElement !== inputEl;
+  const isModKShortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+
+  if (isSlashShortcut || isModKShortcut) {
     e.preventDefault();
     inputEl?.focus();
     inputEl?.select();
   }
 }
+
 const shellClass =
-  'search-bar-shell relative flex items-center w-full h-12 rounded-full bg-surface-container-high transition-[background-color,box-shadow] duration-150 hover:bg-surface-container-highest focus-within:bg-surface-container focus-within:ring-2 focus-within:ring-primary/50 focus-within:shadow-level-1 group-has-[#search-engine-menu:popover-open]/search:bg-surface-container group-has-[#search-engine-menu:popover-open]/search:ring-2 group-has-[#search-engine-menu:popover-open]/search:ring-primary/50';
+  'search-bar-shell relative flex items-center w-full h-12 rounded-full bg-surface-container-high border border-outline-variant/45 transition-[background-color,border-color,box-shadow] duration-150 hover:bg-surface-container-highest hover:border-outline-variant/80 focus-within:bg-surface-container focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary/20 focus-within:shadow-level-1 group-has-[#search-engine-menu:popover-open]/search:bg-surface-container group-has-[#search-engine-menu:popover-open]/search:border-primary/45 group-has-[#search-engine-menu:popover-open]/search:ring-2 group-has-[#search-engine-menu:popover-open]/search:ring-primary/20';
 const engineBtnClass =
   'relative ml-1.5 px-2.5 h-9 flex items-center justify-center gap-1.5 text-on-surface-variant hover:text-on-surface m3-state m3-morph-pill cursor-pointer shrink-0';
 const submitBtnClass =
   'relative mr-1.5 w-9 h-9 flex items-center justify-center bg-primary-container text-on-primary-container m3-state m3-morph-pill cursor-pointer shrink-0';
 const popoverSurfaceClass =
-  'dropdown-popover p-1.5 bg-surface-overlay ring-1 ring-outline-variant/40 rounded-2xl shadow-level-2';
+  'dropdown-popover p-1.5 bg-surface-overlay border border-outline-variant/55 rounded-2xl shadow-level-2';
+const markClass = 'bg-primary-container/75 text-on-primary-container rounded-xs';
 </script>
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
+{#snippet highlighted(text: string)}
+  {#each getHighlightSegments(text, queryTokens) as seg}
+    {#if seg.match}
+      <mark class={markClass}>{seg.text}</mark>
+    {:else}
+      {seg.text}
+    {/if}
+  {/each}
+{/snippet}
+
+{#snippet engineIcon(engine: SearchEngine, sizeClass: string)}
+  {const presetIcon = $derived(getPresetEngineIcon(engine))}
+  {#if presetIcon}
+    <img src={presetIcon} alt={engine.name} class={[sizeClass, 'object-contain dark:invert']}>
+  {:else}
+    <img
+      {@attach siteIcon(resolveEngineSampleUrl(engine.url))}
+      alt={engine.name}
+      class={[sizeClass, 'object-contain rounded-[4px]']}
+    >
+  {/if}
+{/snippet}
+
 <div
-  class="group/search relative w-full col-span-2 md:col-span-1 md:w-full md:max-w-[640px] lg:max-w-[720px] justify-self-center order-last md:order-0"
+  class="group/search relative w-full col-span-2 md:col-span-1 md:w-full md:max-w-[640px] xl:max-w-none justify-self-center order-last md:order-0"
 >
   <div style="anchor-name: --search-box;" class={shellClass}>
     <button
       type="button"
-      popovertarget="search-engine-menu"
+      commandfor="search-engine-menu"
+      command="toggle-popover"
       class={engineBtnClass}
       {@attach tooltip(MESSAGES.UI.TIP_SWITCH_ENGINE)}
     >
       <div class="relative w-5 h-5 overflow-hidden shrink-0 flex items-center justify-center">
-        {#key appState.currentEngineId}
-          <img
+        {#key `${activeEngine.id}:${activeEngine.url}`}
+          <div
             transition:scale={{
               start: prefersReducedMotion.current ? 1 : 0.75,
               duration: ANIMATION_SPEED.FADE_FAST,
               easing: cubicOut
             }}
-            src={activeEngine.icon}
-            alt={activeEngine.name}
-            class="absolute inset-0 w-full h-full object-contain dark:invert"
+            class="absolute inset-0"
           >
+            {@render engineIcon(activeEngine, 'w-full h-full')}
+          </div>
         {/key}
       </div>
       <div
@@ -157,8 +194,13 @@ const popoverSurfaceClass =
         bind:value={search}
         type="text"
         name="search"
+        role="combobox"
         autocomplete="off"
-        aria-label={activeEngine.placeholder}
+        aria-label={searchPlaceholder}
+        aria-expanded={showResults}
+        aria-controls={showResults ? listboxId : undefined}
+        aria-autocomplete="list"
+        aria-activedescendant={activeDescendantId}
         onfocus={() => {
           isFocused = true;
           if (engineMenuEl?.matches(':popover-open')) engineMenuEl.hidePopover();
@@ -167,7 +209,7 @@ const popoverSurfaceClass =
         oninput={() => (selectedIndex = -1)}
         onkeydown={handleInputKeydown}
         class="w-full h-full bg-transparent border-none outline-none pl-2 pr-2 text-[15px] text-on-surface placeholder:text-on-surface-variant/75"
-        placeholder={activeEngine.placeholder}
+        placeholder={searchPlaceholder}
       >
 
       {#if search.trim().length > 0}
@@ -179,12 +221,22 @@ const popoverSurfaceClass =
         >
           <Icon name="search" class="w-4 h-4" />
         </button>
+      {:else if !isFocused}
+        <kbd
+          aria-hidden="true"
+          transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
+          class="search-kbd-hint hidden md:inline-flex pointer-events-none select-none mr-3 h-6 min-w-6 px-1.5 items-center justify-center rounded-md border border-outline-variant/65 bg-surface-container/75 font-mono text-[11px] font-medium text-on-surface-variant/70 text-trim shrink-0"
+        >
+          /
+        </kbd>
       {/if}
     </form>
   </div>
 
-  {#if isFocused && matchedSites.length > 0}
+  {#if showResults}
     <div
+      id={listboxId}
+      role="listbox"
       popover="manual"
       in:popoverEnter
       out:popoverExit
@@ -192,9 +244,11 @@ const popoverSurfaceClass =
     >
       {#each matchedSites as item, idx (item.site.id)}
         <button
+          id="{listboxId}-opt-{idx}"
           type="button"
-          aria-current={selectedIndex === idx ? 'true' : undefined}
-          onmousedown={(e) => e.preventDefault()}
+          role="option"
+          aria-selected={selectedIndex === idx}
+          onpointerdown={(e) => e.preventDefault()}
           onclick={() => openSite(item.site.url)}
           onmouseenter={() => (selectedIndex = idx)}
           class={[
@@ -205,21 +259,21 @@ const popoverSurfaceClass =
           ]}
         >
           <div
-            class="relative z-10 shrink-0 w-8 h-8 rounded-lg bg-icon-container flex items-center justify-center overflow-hidden p-1.5"
+            class="relative z-10 shrink-0 w-8 h-8 rounded-lg bg-icon-container ring-1 ring-outline-variant/25 flex items-center justify-center overflow-hidden p-1.5"
           >
             <img
               {@attach siteIcon(item.site.url)}
               alt={item.site.name}
-              class="w-full h-full object-contain pointer-events-none"
+              class="w-full h-full object-contain rounded-[4px] pointer-events-none"
             >
           </div>
 
           <div class="flex flex-col min-w-0 flex-1">
             <span class="text-sm font-semibold truncate leading-snug">
-              {item.site.name}
+              {@render highlighted(item.site.name)}
             </span>
             <span class="text-[11px] font-medium font-mono truncate leading-tight opacity-75">
-              {item.hostname}
+              {@render highlighted(item.hostname)}
             </span>
           </div>
 
@@ -231,7 +285,7 @@ const popoverSurfaceClass =
                 : 'bg-surface-container-high text-on-surface-variant'
             ]}
           >
-            {item.groupName}
+            {@render highlighted(item.groupName)}
           </span>
         </button>
       {/each}
@@ -242,33 +296,46 @@ const popoverSurfaceClass =
     bind:this={engineMenuEl}
     id="search-engine-menu"
     popover="auto"
-    class={[popoverSurfaceClass, 'engine-popover w-52 overflow-visible']}
+    class={[popoverSurfaceClass, 'engine-popover w-56 max-h-72 overflow-y-auto scrollbar-thin']}
   >
-    {#each Object.values(SEARCH_ENGINES) as engine}
-      {@const isActive = appState.currentEngineId === engine.id}
+    {#each dataState.engines as engine (engine.id)}
+      {const isActive = $derived(activeEngine.id === engine.id)}
       <button
         type="button"
-        popovertarget="search-engine-menu"
-        popovertargetaction="hide"
+        commandfor="search-engine-menu"
+        command="hide-popover"
         aria-current={isActive ? 'true' : undefined}
-        onclick={() => appState.setEngine(engine.id)}
+        onclick={() => {
+          appState.setEngine(engine.id);
+          inputEl?.focus();
+        }}
         class={[
-          'relative flex items-center gap-3 px-3 h-10 rounded-xl text-sm m3-state transition-colors duration-150 w-full text-left cursor-pointer',
+          'relative flex items-center gap-3 px-3 h-10 rounded-xl text-sm m3-state transition-colors duration-150 w-full text-left cursor-pointer shrink-0',
           isActive
             ? 'bg-secondary-container text-on-secondary-container font-semibold'
             : 'text-on-surface font-medium'
         ]}
       >
-        <img
-          src={engine.icon}
-          alt={engine.name}
-          class="w-4 h-4 object-contain dark:invert shrink-0"
-        >
-        <span class="flex-1">{engine.name}</span>
+        {@render engineIcon(engine, 'w-4 h-4 shrink-0')}
+        <span class="flex-1 truncate">{engine.name}</span>
         {#if isActive}
           <Icon name="check" class="w-4 h-4 shrink-0" />
         {/if}
       </button>
     {/each}
+
+    {#if appState.isEditMode}
+      <div class="h-px bg-outline-variant/60 my-1 mx-2 shrink-0"></div>
+      <button
+        type="button"
+        commandfor="search-engine-menu"
+        command="hide-popover"
+        onclick={appState.openEngineModal}
+        class="relative flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium text-primary m3-state transition-colors duration-150 w-full text-left cursor-pointer shrink-0"
+      >
+        <Icon name="settings" class="w-4 h-4 shrink-0" />
+        <span class="flex-1 truncate">{MESSAGES.UI.MANAGE_ENGINES}</span>
+      </button>
+    {/if}
   </div>
 </div>

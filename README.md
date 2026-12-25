@@ -20,13 +20,13 @@ A minimal personal browser startpage and bookmark manager built for modern brows
 
 ## Features
 
-|                           |                                                                                                                                                                                                                                           |
-| :------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Search & Quick Jump**   | Switch between Bing, Google, DuckDuckGo, and Yandex while filtering local bookmarks as you type. Press <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> to focus, <kbd>↑</kbd> <kbd>↓</kbd> to select, and <kbd>Esc</kbd> to clear or blur. |
-| **Drag-and-Drop Editing** | Enter Edit Mode to add, edit, or drag-to-reorder groups and site shortcuts directly on the page.                                                                                                                                          |
-| **Responsive Navigation** | Side category navigation on desktop and a sticky horizontal category bar on narrow viewports.                                                                                                                                             |
-| **Theme & Locale**        | Light and dark themes following your system preference (with manual override), plus automatic English and Simplified Chinese interface detection.                                                                                         |
-| **Local-First & Backup**  | Saved locally in the browser with cross-tab sync, JSON export/restore, and optional GitHub cloud sync.                                                                                                                                    |
+|                           |                                                                                                                                                                                                                                                     |
+| :------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Search & Quick Jump**   | Switch between built-in or custom search engines while filtering local bookmarks by relevance as you type. Press <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> to focus, <kbd>↑</kbd> <kbd>↓</kbd> to select, and <kbd>Esc</kbd> to clear or blur. |
+| **Drag-and-Drop Editing** | Enter Edit Mode (even without GitHub configured) to add, edit, manage custom search engines, or drag-to-reorder groups and site shortcuts directly on the page.                                                                                     |
+| **Responsive Navigation** | Side category navigation on desktop and a sticky horizontal category bar on narrow viewports.                                                                                                                                                       |
+| **Theme & Locale**        | Light and dark themes following your system preference (with manual override), plus automatic English and Simplified Chinese interface detection.                                                                                                   |
+| **Local-First & Backup**  | Saved locally in the browser with cross-tab sync, JSON export/restore, browser bookmarks HTML import, and optional GitHub cloud sync (with disconnect support).                                                                                     |
 
 ## GitHub Sync
 
@@ -49,6 +49,7 @@ pnpm dev       # Start development server
 pnpm format    # Format code and sort imports
 pnpm lint      # Run Biome checks
 pnpm check     # Run TypeScript and Svelte checks
+pnpm test      # Run core unit tests
 pnpm build     # Build for production
 ```
 

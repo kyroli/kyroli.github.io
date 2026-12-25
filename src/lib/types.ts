@@ -15,6 +15,7 @@ export type VisualGroup = Group & { isPlaceholder?: boolean; sites: VisualSite[]
 
 export interface NavData {
   groups: Group[];
+  engines?: SearchEngine[];
 }
 
 export interface GithubConfig {
@@ -41,6 +42,4 @@ export interface SearchEngine {
   id: string;
   name: string;
   url: string;
-  icon: string;
-  placeholder?: string;
 }

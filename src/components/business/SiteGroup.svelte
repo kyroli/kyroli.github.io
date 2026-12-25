@@ -26,35 +26,43 @@ let {
     {@attach observeHeading(group.id)}
     class="flex items-center gap-3 h-10 group/header justify-between"
   >
-    <h2
-      id="group-heading-{group.id}"
-      class="min-w-0 flex-1 text-sm font-semibold text-on-surface-variant"
-    >
-      {#if appState.isEditMode}
-        <button
-          type="button"
-          onclick={() => appState.openGroupModal(group.id)}
-          class="relative max-w-full px-2 -ml-2 py-1 rounded-lg hover:text-primary m3-state cursor-pointer truncate text-left"
-          {@attach tooltip(MESSAGES.UI.TIP_RENAME_GROUP)}
+    <div class="min-w-0 flex-1 flex items-center gap-2">
+      <h2
+        id="group-heading-{group.id}"
+        class={[
+          'min-w-0 flex items-center text-[13px] font-semibold tracking-[0.02em] text-on-surface-variant',
+          appState.isEditMode && '-ml-2'
+        ]}
+      >
+        {#if appState.isEditMode}
+          <button
+            type="button"
+            onclick={() => appState.openGroupModal(group.id)}
+            class="relative max-w-full px-2 py-1 rounded-lg hover:text-primary m3-state cursor-pointer truncate text-left"
+            {@attach tooltip(MESSAGES.UI.TIP_RENAME_GROUP)}
+          >
+            {group.name}
+          </button>
+        {:else}
+          <span class="truncate">{group.name}</span>
+        {/if}
+      </h2>
+
+      {#if group.sites.length > 0}
+        <span
+          class="text-[11px] font-mono font-medium text-on-surface-variant/50 tabular-nums shrink-0 text-trim select-none"
         >
-          {group.name}
-        </button>
-      {:else}
-        {group.name}
+          {group.sites.length}
+        </span>
       {/if}
-    </h2>
+    </div>
 
     <div
       inert={!appState.isEditMode}
-      class={[
-        'flex items-center gap-2 transition duration-200 motion-reduce:translate-x-0',
-        appState.isEditMode
-          ? 'opacity-100 translate-x-0'
-          : 'opacity-0 -translate-x-2 pointer-events-none'
-      ]}
+      class="flex items-center gap-2 transition duration-200 motion-reduce:translate-x-0 inert:opacity-0 inert:-translate-x-2 inert:pointer-events-none"
     >
       <div
-        class="hidden md:flex items-center justify-center relative w-9 h-9 cursor-grab text-on-surface-variant hover:text-primary bg-surface-container-low m3-state m3-morph-pill"
+        class="hidden md:flex items-center justify-center relative w-9 h-9 cursor-grab text-on-surface-variant hover:text-primary bg-surface-container-low border border-outline-variant/50 m3-state m3-morph-pill"
         {@attach draggable({ type: 'group', id: group.id })}
         {@attach tooltip(MESSAGES.UI.TIP_DRAG_SORT)}
       >
@@ -64,7 +72,7 @@ let {
       <button
         type="button"
         onclick={() => onDeleteGroup(group.name, group.id)}
-        class="relative w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-error [--state-color:var(--color-error)] bg-surface-container-low m3-state m3-morph-pill cursor-pointer"
+        class="relative w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-error [--state-color:var(--color-error)] bg-surface-container-low border border-outline-variant/50 m3-state m3-morph-pill cursor-pointer"
         {@attach tooltip(MESSAGES.UI.TIP_DELETE_GROUP)}
       >
         <Icon name="trash" class="w-5 h-5" />
@@ -72,7 +80,13 @@ let {
     </div>
   </div>
 
-  <div class={[UI_CONSTANTS.GRID_LAYOUT, 'content-start', appState.isEditMode && 'min-h-[72px]']}>
+  <div
+    class={[
+      UI_CONSTANTS.GRID_LAYOUT,
+      'content-start',
+      appState.isEditMode && 'min-h-[66px] sm:min-h-[72px]'
+    ]}
+  >
     {#each group.sites as item (item.id)}
       <div
         class="relative h-full z-10"

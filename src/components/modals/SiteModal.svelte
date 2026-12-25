@@ -1,12 +1,10 @@
 <script lang="ts">
 import { untrack } from 'svelte';
-import { fade } from 'svelte/transition';
-import { ANIMATION_SPEED } from '$lib/constants';
 import { appState } from '$lib/core/app.svelte';
 import { dataState } from '$lib/core/data.svelte';
 import { MESSAGES } from '$lib/i18n';
 import { manager } from '$lib/services/manager';
-import { normalizeHttpUrl } from '$lib/utils';
+import { normalizeHttpUrl } from '$lib/url';
 import Button from '../ui/Button.svelte';
 import Input from '../ui/Input.svelte';
 import Modal from '../ui/Modal.svelte';
@@ -54,25 +52,12 @@ function handleSave() {
     appState.showToast(MESSAGES.TOAST.SITE_SAVED, 'success');
     onClose();
   } catch (e: unknown) {
-    error = e instanceof Error ? e.message : MESSAGES.TOAST.SITE_URL_ERROR;
+    error = Error.isError(e) ? e.message : MESSAGES.TOAST.SITE_URL_ERROR;
   }
 }
-
-const errorBannerClass =
-  'bg-error-container text-on-error-container rounded-2xl px-4 py-3 text-xs font-medium';
 </script>
 
-<Modal {onClose} title={modalTitle}>
-  {#if error}
-    <div
-      role="alert"
-      transition:fade={{ duration: ANIMATION_SPEED.FADE_FAST }}
-      class={errorBannerClass}
-    >
-      {error}
-    </div>
-  {/if}
-
+<Modal {onClose} title={modalTitle} {error}>
   <form
     onsubmit={(e) => {
       e.preventDefault();

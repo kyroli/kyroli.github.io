@@ -2,37 +2,23 @@ import BingIcon from '../../assets/bing.webp';
 import DuckDuckGoIcon from '../../assets/duckduckgo.webp';
 import GoogleIcon from '../../assets/google.webp';
 import YandexIcon from '../../assets/yandex.webp';
+import { resolveEngineSampleUrl } from '../search';
 import type { SearchEngine } from '../types';
+import { getDomain } from '../url';
 
-export const DEFAULT_ENGINE_ID = 'bing';
+export { DEFAULT_ENGINE_ID, DEFAULT_SEARCH_ENGINES } from '../search';
 
-export const SEARCH_ENGINES: Record<string, SearchEngine> = {
-  bing: {
-    id: 'bing',
-    name: 'Bing',
-    url: 'https://www.bing.com/search?q=',
-    icon: BingIcon,
-    placeholder: 'Search Bing...'
-  },
-  google: {
-    id: 'google',
-    name: 'Google',
-    url: 'https://www.google.com/search?q=',
-    icon: GoogleIcon,
-    placeholder: 'Search Google...'
-  },
-  duckduckgo: {
-    id: 'duckduckgo',
-    name: 'DuckDuckGo',
-    url: 'https://duckduckgo.com/?q=',
-    icon: DuckDuckGoIcon,
-    placeholder: 'Search DuckDuckGo...'
-  },
-  yandex: {
-    id: 'yandex',
-    name: 'Yandex',
-    url: 'https://yandex.com/search/?text=',
-    icon: YandexIcon,
-    placeholder: 'Search Yandex...'
-  }
+const PRESET_ENGINE_ICONS: Record<string, { icon: string; host: string }> = {
+  bing: { icon: BingIcon, host: 'bing.com' },
+  google: { icon: GoogleIcon, host: 'google.com' },
+  duckduckgo: { icon: DuckDuckGoIcon, host: 'duckduckgo.com' },
+  yandex: { icon: YandexIcon, host: 'yandex.com' }
 };
+
+export function getPresetEngineIcon(engine: SearchEngine): string | null {
+  const preset = PRESET_ENGINE_ICONS[engine.id];
+  if (!preset) return null;
+
+  const domain = getDomain(resolveEngineSampleUrl(engine.url));
+  return domain === preset.host || domain.endsWith(`.${preset.host}`) ? preset.icon : null;
+}

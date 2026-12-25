@@ -4,6 +4,8 @@
 <script module lang="ts">
 export type IconName =
   | 'check'
+  | 'chevron-down'
+  | 'chevron-up'
   | 'cloud'
   | 'cloud-alert'
   | 'cloud-off'
@@ -48,6 +50,10 @@ let { name, class: className = '', ...rest }: Props = $props();
 >
   {#if name === 'check'}
     <path d="M20 6 9 17l-5-5" />
+  {:else if name === 'chevron-down'}
+    <path d="m6 9 6 6 6-6" />
+  {:else if name === 'chevron-up'}
+    <path d="m18 15-6-6-6 6" />
   {:else if name === 'cloud'}
     <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
   {:else if name === 'cloud-alert'}

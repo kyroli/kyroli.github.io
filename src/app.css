@@ -3,7 +3,6 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* M3 Expressive tokens: neutral matte surfaces + vermilion accent */
   --color-primary: light-dark(#cc2e1e, #d93828);
   --color-on-primary: #ffffff;
   --color-primary-container: light-dark(#ffdad4, #5c1912);
@@ -38,7 +37,8 @@
   --shadow-level-2: 0 1px 2px 0 rgb(0 0 0 / 0.14), 0 2px 6px 2px rgb(0 0 0 / 0.08);
   --shadow-level-3: 0 4px 8px 3px rgb(0 0 0 / 0.12), 0 1px 3px 0 rgb(0 0 0 / 0.16);
 
-  --font-sans: "Segoe UI", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans:
+    system-ui, "Segoe UI", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", monospace;
 
   --tracking-widest: 0.08em;
@@ -46,7 +46,6 @@
 
 @layer base {
   :root {
-    /* M3 Expressive spring curves */
     --duration-spring-fast-spatial: 355ms;
     --ease-spring-fast-spatial: linear(
       0,
@@ -86,10 +85,18 @@
     -webkit-font-smoothing: antialiased;
     font-size-adjust: from-font;
     color-scheme: light;
+    accent-color: var(--color-primary);
+    scrollbar-color: color-mix(in oklab, var(--color-on-surface-variant) 34%, transparent)
+      transparent;
 
     &.dark {
       color-scheme: dark;
     }
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-primary) 22%, transparent);
+    color: var(--color-on-surface);
   }
 
   :where(a, button, summary, [tabindex], [role="button"]):focus-visible {
@@ -133,6 +140,42 @@
     overflow: hidden;
     overscroll-behavior: contain;
   }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--duration-spring-default-effects);
+    animation-timing-function: var(--ease-effects);
+  }
+}
+
+/* Unlayered to override Tailwind cursor utilities without !important. */
+body.dnd-dragging,
+body.dnd-dragging * {
+  cursor: grabbing;
+}
+
+@property --catalog-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --catalog-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes catalog-fade-start {
+  to {
+    --catalog-fade-start: var(--catalog-fade-size);
+  }
+}
+
+@keyframes catalog-fade-end {
+  from {
+    --catalog-fade-end: var(--catalog-fade-size);
+  }
 }
 
 @layer components {
@@ -158,6 +201,25 @@
     }
   }
 
+  .catalog-scroll-fade {
+    --catalog-fade-size: 24px;
+    scroll-padding-inline: 24px;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--catalog-fade-start) 100% no-repeat
+      no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--catalog-fade-end) 100% no-repeat
+      no-clip;
+    animation-name: catalog-fade-start, catalog-fade-end;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--catalog-fade-size),
+      calc(100% - var(--catalog-fade-size)) 100%;
+  }
+
   .catalog-indicator {
     border-radius: 18px;
   }
@@ -168,6 +230,10 @@
       height var(--duration-spring-default-spatial) var(--ease-spring-default-spatial),
       width var(--duration-spring-default-spatial) var(--ease-spring-default-spatial);
   }
+}
+
+@utility text-trim {
+  text-box: trim-both cap alphabetic;
 }
 
 /* State layer overlay (caller provides positioning) */
@@ -240,10 +306,6 @@
     inset: -4px;
     cursor: inherit;
   }
-}
-
-@utility no-scrollbar {
-  scrollbar-width: none;
 }
 
 @utility tooltip-popover {
@@ -443,7 +505,9 @@
   .modal-dialog,
   .dropdown-popover,
   .tooltip-popover > div,
-  .search-bar-shell {
+  .search-bar-shell,
+  .search-kbd-hint,
+  .site-delete-btn {
     border: 1px solid CanvasText;
   }
 

@@ -1,101 +1,120 @@
 import { on } from 'svelte/events';
 import { STORAGE_KEYS, storage } from '../infra/storage';
-import type { GithubConfig, Group, NavData, SyncStatus } from '../types';
-import { isValidHttpUrl } from '../utils';
+import { areEnginesEqual, DEFAULT_SEARCH_ENGINES, sanitizeEngines } from '../search';
+import { resolvePostSyncState, sanitizeGroups } from '../sync-state';
+import type { GithubConfig, Group, NavData, SearchEngine, SyncStatus } from '../types';
 
 class DataCore {
   groups = $state<Group[]>([]);
+  engines = $state<SearchEngine[]>([]);
   config = $state<GithubConfig>({ owner: '', repo: '', token: '' });
 
   lastSha = $state('');
   isDirty = $state(false);
+  #revision = 0;
 
   syncStatus = $state<SyncStatus>('idle');
   syncError = $state<string | undefined>(undefined);
 
   hasToken = $derived(!!this.config.token);
+  hasCustomEngines = $derived(!areEnginesEqual(this.engines, DEFAULT_SEARCH_ENGINES));
   isReady = $derived(
     this.groups.length > 0 || (this.syncStatus !== 'checking' && this.syncStatus !== 'error')
   );
 
+  get revision() {
+    return this.#revision;
+  }
+
+  get hasLocalData() {
+    return this.groups.length > 0 || this.hasCustomEngines;
+  }
+
   constructor() {
-    this.groups = this.sanitizeGroups(storage.data.groups);
+    const initial = storage.data;
+    this.groups = sanitizeGroups(initial.groups);
+    this.engines = sanitizeEngines(initial.engines);
     this.config = storage.config;
     this.lastSha = storage.sha;
     this.isDirty = storage.dirty;
 
     $effect.root(() => {
-      $effect(() =>
-        on(window, 'storage', (e) => {
-          if (e.key === STORAGE_KEYS.DATA) {
-            this.groups = this.sanitizeGroups(storage.data.groups);
-          }
-
-          if (e.key === STORAGE_KEYS.CONFIG) {
-            const nextConfig = storage.config;
-            if (nextConfig.owner !== this.config.owner || nextConfig.repo !== this.config.repo) {
-              this.lastSha = '';
-              this.syncError = undefined;
-            }
-            this.config = nextConfig;
-          }
-
-          let remoteUpdated = false;
-          if (e.key === STORAGE_KEYS.SHA) {
-            this.lastSha = storage.sha;
-            if (this.lastSha) remoteUpdated = true;
-          } else if (e.key === STORAGE_KEYS.DIRTY) {
-            this.isDirty = storage.dirty;
-            remoteUpdated = true;
-          }
-
-          if (
-            remoteUpdated &&
-            !this.isDirty &&
-            (this.syncStatus === 'conflict' || this.syncStatus === 'error')
-          ) {
-            this.updateSyncState('success');
-          }
-        })
-      );
+      $effect(() => on(window, 'storage', this.#handleStorageEvent));
     });
   }
 
-  private sanitizeGroups(groups: unknown): Group[] {
-    if (!Array.isArray(groups)) return [];
-    return groups
-      .filter((g): g is Record<string, unknown> => !!g && typeof g === 'object')
-      .map((g) => ({
-        id: typeof g.id === 'string' && g.id.trim() ? g.id : crypto.randomUUID(),
-        name: typeof g.name === 'string' && g.name.trim() ? g.name.trim() : 'Untitled',
-        sites: Array.isArray(g.sites)
-          ? g.sites
-              .filter((s): s is Record<string, unknown> => {
-                if (!s || typeof s !== 'object') return false;
-                if (typeof s.url !== 'string' || typeof s.name !== 'string') return false;
-                return isValidHttpUrl(s.url.trim());
-              })
-              .map((s) => ({
-                id: typeof s.id === 'string' && s.id.trim() ? s.id : crypto.randomUUID(),
-                name: (s.name as string).trim(),
-                url: (s.url as string).trim()
-              }))
-          : []
-      }));
+  #handleStorageEvent = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEYS.DATA) {
+      const nextData = storage.data;
+      this.groups = sanitizeGroups(nextData.groups);
+      this.engines = sanitizeEngines(nextData.engines);
+    }
+
+    if (e.key === STORAGE_KEYS.CONFIG) {
+      const nextConfig = storage.config;
+      const repoChanged =
+        nextConfig.owner !== this.config.owner || nextConfig.repo !== this.config.repo;
+      this.config = nextConfig;
+      if (!nextConfig.token) {
+        this.lastSha = '';
+        this.syncError = undefined;
+        this.syncStatus = 'idle';
+      } else if (repoChanged) {
+        this.lastSha = '';
+        this.syncError = undefined;
+      }
+    }
+
+    let remoteUpdated = false;
+    if (e.key === STORAGE_KEYS.SHA) {
+      this.lastSha = storage.sha;
+      if (this.lastSha) remoteUpdated = true;
+    } else if (e.key === STORAGE_KEYS.DIRTY) {
+      this.isDirty = storage.dirty;
+      remoteUpdated = true;
+    }
+
+    if (
+      remoteUpdated &&
+      !this.isDirty &&
+      (this.syncStatus === 'conflict' || this.syncStatus === 'error')
+    ) {
+      this.updateSyncState('success');
+    }
+  };
+
+  toNavData(): NavData {
+    const groups = $state.snapshot(this.groups);
+    if (this.hasCustomEngines) {
+      return { groups, engines: $state.snapshot(this.engines) };
+    }
+    return { groups };
   }
 
-  #persistGroups() {
-    storage.data = { groups: $state.snapshot(this.groups) };
+  #persistData() {
+    storage.data = this.toNavData();
   }
 
   markDirty() {
-    this.#persistGroups();
+    this.#revision++;
+    this.#persistData();
     this.isDirty = true;
     storage.dirty = true;
   }
 
   setGroups(newGroups: Group[]) {
-    this.groups = this.sanitizeGroups(newGroups);
+    this.groups = sanitizeGroups(newGroups);
+    this.markDirty();
+  }
+
+  setEngines(newEngines: SearchEngine[]) {
+    this.engines = sanitizeEngines(newEngines);
+    this.markDirty();
+  }
+
+  restoreData(newData: NavData) {
+    this.groups = sanitizeGroups(newData.groups);
+    this.engines = sanitizeEngines(newData.engines);
     this.markDirty();
   }
 
@@ -111,24 +130,41 @@ class DataCore {
     }
   }
 
+  disconnect() {
+    const emptyConfig: GithubConfig = { owner: '', repo: '', token: '' };
+    this.config = emptyConfig;
+    this.lastSha = '';
+    this.isDirty = false;
+    this.syncStatus = 'idle';
+    this.syncError = undefined;
+    storage.config = emptyConfig;
+    storage.sha = '';
+    storage.dirty = false;
+  }
+
   updateSyncState(status: SyncStatus, error?: string) {
     this.syncStatus = status;
     this.syncError = error;
   }
 
-  markSynced(sha: string) {
-    this.updateSyncState('success');
-    this.isDirty = false;
-    storage.dirty = false;
+  markSynced(sha: string, syncedRevision?: number) {
     if (sha) {
       this.lastSha = sha;
       storage.sha = sha;
     }
+
+    const { clearDirty, nextStatus } = resolvePostSyncState(this.#revision, syncedRevision);
+    if (clearDirty) {
+      this.isDirty = false;
+      storage.dirty = false;
+    }
+    this.updateSyncState(nextStatus);
   }
 
   replaceData(newData: NavData, newSha: string) {
-    this.groups = this.sanitizeGroups(newData.groups);
-    this.#persistGroups();
+    this.groups = sanitizeGroups(newData.groups);
+    this.engines = sanitizeEngines(newData.engines);
+    this.#persistData();
     this.markSynced(newSha);
   }
 }

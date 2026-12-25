@@ -2,9 +2,9 @@ import { flushSync } from 'svelte';
 import { on } from 'svelte/events';
 import { prefersReducedMotion } from 'svelte/motion';
 import { online } from 'svelte/reactivity/window';
-import { DEFAULT_ENGINE_ID, SEARCH_ENGINES } from '../config/search';
 import { IS_ZH } from '../i18n';
 import { storage } from '../infra/storage';
+import { DEFAULT_ENGINE_ID } from '../search';
 
 const TOAST_DURATION = 3000;
 
@@ -18,22 +18,25 @@ interface ToastState {
 export interface ConfirmPayload {
   msg: string;
   onConfirm: () => void;
+  confirmLabel?: string;
   isDestructive?: boolean;
+  secondaryAction?: {
+    label: string;
+    onClick: () => void;
+    isDestructive?: boolean;
+  };
 }
 
 export type ModalState =
   | { type: 'config' }
+  | { type: 'engines' }
   | { type: 'group'; groupId?: string }
   | { type: 'site'; groupId: string; siteId?: string }
   | ({ type: 'confirm' } & ConfirmPayload)
   | null;
 
 class AppCore {
-  isDark = $state(
-    document.documentElement.classList.contains('dark') ||
-      storage.theme === 'dark' ||
-      (!storage.theme && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  );
+  isDark = $state(document.documentElement.classList.contains('dark'));
 
   get isOnline() {
     return online.current ?? true;
@@ -43,11 +46,9 @@ class AppCore {
   modal = $state<ModalState>(null);
 
   toast = $state<ToastState | null>(null);
-  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+  #toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-  currentEngineId = $state(
-    storage.engine && SEARCH_ENGINES[storage.engine] ? storage.engine : DEFAULT_ENGINE_ID
-  );
+  currentEngineId = $state(storage.engine || DEFAULT_ENGINE_ID);
 
   constructor() {
     document.documentElement.lang = IS_ZH ? 'zh-CN' : 'en';
@@ -61,6 +62,9 @@ class AppCore {
 
       $effect(() => {
         document.documentElement.classList.toggle('dark', this.isDark);
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', this.isDark ? '#0f0f11' : '#f4f4f5');
       });
     });
   }
@@ -93,6 +97,10 @@ class AppCore {
     this.modal = { type: 'config' };
   };
 
+  openEngineModal = () => {
+    this.modal = { type: 'engines' };
+  };
+
   openGroupModal = (groupId?: string) => {
     this.modal = { type: 'group', groupId };
   };
@@ -110,9 +118,9 @@ class AppCore {
   };
 
   showToast = (msg: string, type: ToastType = 'info') => {
-    clearTimeout(this.toastTimer);
+    clearTimeout(this.#toastTimer);
     this.toast = { msg, type };
-    this.toastTimer = setTimeout(() => {
+    this.#toastTimer = setTimeout(() => {
       this.toast = null;
     }, TOAST_DURATION);
   };

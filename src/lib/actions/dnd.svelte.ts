@@ -10,6 +10,44 @@ const SCROLL_SPEED_PER_SEC = 3000;
 const DRAG_THRESHOLD = 5;
 const VIRTUAL_EXPANSION = 100;
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(value, max));
+}
+
+function getLayoutRect(el: HTMLElement) {
+  let top = 0;
+  let left = 0;
+  let cur: HTMLElement | null = el;
+  while (cur) {
+    top += cur.offsetTop;
+    left += cur.offsetLeft;
+    cur = cur.offsetParent instanceof HTMLElement ? cur.offsetParent : null;
+  }
+  return {
+    top,
+    left,
+    right: left + el.offsetWidth,
+    bottom: top + el.offsetHeight,
+    width: el.offsetWidth
+  };
+}
+
+function sanitizeGhost(root: HTMLElement) {
+  root.setAttribute('aria-hidden', 'true');
+  const targets: HTMLElement[] = [
+    root,
+    ...root.querySelectorAll<HTMLElement>(
+      '[id], [data-dnd-group-id], [data-dnd-site-id], [style*="anchor-name"]'
+    )
+  ];
+  for (const el of targets) {
+    el.removeAttribute('id');
+    el.removeAttribute('data-dnd-group-id');
+    el.removeAttribute('data-dnd-site-id');
+    el.style.anchorName = '';
+  }
+}
+
 interface GroupMeta {
   id: string;
   rect: { top: number; bottom: number; left: number; right: number };
@@ -58,12 +96,22 @@ class DndEngine {
   #hasDraggedTimer: ReturnType<typeof setTimeout> | undefined;
   #lastFrameTime = 0;
   #cleanupListeners: (() => void)[] = [];
+  #onDropCallback: ((payload: DndPayload) => void) | null = null;
 
-  onDropCallback: ((payload: DndPayload) => void) | null = null;
+  #resolveVisualTarget(node: HTMLElement): HTMLElement {
+    return (this.type === 'group' && node.closest<HTMLElement>('.group-item')) || node;
+  }
+
+  #cancelFrame() {
+    if (this.#rafId !== null) {
+      cancelAnimationFrame(this.#rafId);
+      this.#rafId = null;
+    }
+  }
 
   init(e: PointerEvent, type: 'group' | 'site', id: string, node: HTMLElement) {
     if (!appState.isEditMode || !e.isPrimary || e.button !== 0) return;
-    if (this.#pointerId !== null || this.isDragging) return;
+    if (this.#pointerId !== null) return;
     if (e.pointerType === 'touch' && !isDesktop.current) return;
 
     const target = e.target instanceof Element ? e.target : null;
@@ -84,12 +132,7 @@ class DndEngine {
     this.#lastCollisionX = -1;
     this.#lastCollisionY = -1;
 
-    let visualTarget = node;
-    if (type === 'group') {
-      const groupItem = node.closest<HTMLElement>('.group-item');
-      if (groupItem) visualTarget = groupItem;
-    }
-
+    const visualTarget = this.#resolveVisualTarget(node);
     const rect = visualTarget.getBoundingClientRect();
     this.#offsetX = e.clientX - rect.left;
     this.#offsetY = e.clientY - rect.top;
@@ -134,9 +177,9 @@ class DndEngine {
   };
 
   #startEngine() {
-    if (!this.#dragNode || this.#pointerId === null) return;
+    if (!this.#dragNode) return;
     tooltipState.hide();
-    document.body.classList.add('cursor-grabbing');
+    document.body.classList.add('dnd-dragging');
 
     this.#captureSnapshots();
     this.#createGhost(this.#dragNode);
@@ -150,11 +193,7 @@ class DndEngine {
 
   #loop = () => {
     this.#rafId = null;
-
-    if (!this.isDragging || !appState.isEditMode) {
-      if (!appState.isEditMode) this.#onCancel();
-      return;
-    }
+    if (!this.isDragging) return;
 
     const now = performance.now();
     const safeDt =
@@ -175,33 +214,23 @@ class DndEngine {
       scrolled = window.scrollY !== prevY;
     }
 
-    const ghostW = this.#ghostW;
-    const ghostH = this.#ghostH;
-    const maxLeft = Math.max(0, window.innerWidth - ghostW);
-    const maxTop = Math.max(0, window.innerHeight - ghostH);
+    const maxLeft = Math.max(0, window.innerWidth - this.#ghostW);
+    const maxTop = Math.max(0, window.innerHeight - this.#ghostH);
 
-    let ghostLeft = this.#inputX - this.#offsetX;
-    let ghostTop = this.#inputY - this.#offsetY;
+    const rawLeft = this.#inputX - this.#offsetX;
+    const rawTop = this.#inputY - this.#offsetY;
+    const ghostLeft = clamp(rawLeft, 0, maxLeft);
+    const ghostTop = clamp(rawTop, 0, maxTop);
 
-    const constrainedLeft = Math.max(0, Math.min(ghostLeft, maxLeft));
-    const constrainedTop = Math.max(0, Math.min(ghostTop, maxTop));
-
-    if (constrainedLeft !== ghostLeft) {
-      this.#offsetX = this.#inputX - constrainedLeft;
-    }
-    if (constrainedTop !== ghostTop) {
-      this.#offsetY = this.#inputY - constrainedTop;
-    }
-
-    ghostLeft = constrainedLeft;
-    ghostTop = constrainedTop;
+    if (ghostLeft !== rawLeft) this.#offsetX = this.#inputX - ghostLeft;
+    if (ghostTop !== rawTop) this.#offsetY = this.#inputY - ghostTop;
 
     if (this.#ghostEl) {
       this.#ghostEl.style.transform = `translate3d(${ghostLeft}px, ${ghostTop}px, 0) scale(1.05)`;
     }
 
-    const centerX = ghostLeft + ghostW / 2 + window.scrollX;
-    const centerY = ghostTop + ghostH / 2 + window.scrollY;
+    const centerX = ghostLeft + this.#ghostW / 2 + window.scrollX;
+    const centerY = ghostTop + this.#ghostH / 2 + window.scrollY;
 
     const dist =
       Math.abs(centerX - this.#lastCollisionX) + Math.abs(centerY - this.#lastCollisionY);
@@ -223,15 +252,20 @@ class DndEngine {
   #calculateScrollDelta(dt: number): number {
     const viewportY = this.#inputY;
     const viewportH = window.innerHeight;
+    let direction = 0;
+    let depth = 0;
 
     if (viewportY < SCROLL_ZONE) {
-      const intensity = (SCROLL_ZONE - viewportY) / SCROLL_ZONE;
-      return -1 * SCROLL_SPEED_PER_SEC * dt * (intensity * intensity);
+      direction = -1;
+      depth = SCROLL_ZONE - viewportY;
     } else if (viewportY > viewportH - SCROLL_ZONE) {
-      const intensity = (viewportY - (viewportH - SCROLL_ZONE)) / SCROLL_ZONE;
-      return 1 * SCROLL_SPEED_PER_SEC * dt * (intensity * intensity);
+      direction = 1;
+      depth = viewportY - (viewportH - SCROLL_ZONE);
     }
-    return 0;
+
+    if (direction === 0) return 0;
+    const intensity = depth / SCROLL_ZONE;
+    return direction * SCROLL_SPEED_PER_SEC * dt * intensity * intensity;
   }
 
   #updateCollision(centerX: number, centerY: number) {
@@ -310,37 +344,11 @@ class DndEngine {
     const relX = x - contentLeft;
     const relY = y - contentTop;
 
-    let col = Math.floor(relX / grid.cellW);
-    let row = Math.floor(relY / grid.cellH);
-
-    col = Math.min(Math.max(col, 0), grid.cols - 1);
-    row = Math.max(0, row);
-
-    let targetIndex = row * grid.cols + col;
-
-    if (targetIndex > activeGroup.itemCount) {
-      targetIndex = activeGroup.itemCount;
-    }
+    const col = clamp(Math.floor(relX / grid.cellW), 0, grid.cols - 1);
+    const row = Math.max(0, Math.floor(relY / grid.cellH));
+    const targetIndex = Math.min(row * grid.cols + col, activeGroup.itemCount);
 
     if (this.hoverIndex !== targetIndex) this.hoverIndex = targetIndex;
-  }
-
-  #getLayoutRect(el: HTMLElement) {
-    let top = 0;
-    let left = 0;
-    let cur: HTMLElement | null = el;
-    while (cur) {
-      top += cur.offsetTop;
-      left += cur.offsetLeft;
-      cur = cur.offsetParent instanceof HTMLElement ? cur.offsetParent : null;
-    }
-    return {
-      top,
-      left,
-      right: left + el.offsetWidth,
-      bottom: top + el.offsetHeight,
-      width: el.offsetWidth
-    };
   }
 
   #captureSnapshots() {
@@ -353,7 +361,7 @@ class DndEngine {
     const groupEls = document.querySelectorAll<HTMLElement>('[data-dnd-group-id]');
 
     for (const el of groupEls) {
-      const rect = this.#getLayoutRect(el);
+      const rect = getLayoutRect(el);
       const id = el.getAttribute('data-dnd-group-id') ?? '';
       const gridEl = el.querySelector<HTMLElement>('.grid');
 
@@ -363,11 +371,10 @@ class DndEngine {
       let offsetX = 0;
       let offsetY = 0;
       let gap = 0;
-
       let itemCount = 0;
 
       if (this.type === 'site' && gridEl) {
-        const gridRect = this.#getLayoutRect(gridEl);
+        const gridRect = getLayoutRect(gridEl);
         const computed = getComputedStyle(gridEl);
 
         const gapVal = parseFloat(computed.gap || computed.columnGap);
@@ -417,13 +424,10 @@ class DndEngine {
 
   #onUp = (e: PointerEvent) => {
     if (e.pointerId !== this.#pointerId) return;
-    if (this.#rafId) {
-      cancelAnimationFrame(this.#rafId);
-      this.#rafId = null;
-    }
+    this.#cancelFrame();
 
-    if (this.isDragging && this.onDropCallback && this.draggedId && this.type) {
-      this.onDropCallback({
+    if (this.isDragging && this.#onDropCallback && this.draggedId && this.type) {
+      this.#onDropCallback({
         type: this.type,
         srcId: this.draggedId,
         targetGroupId: this.hoverGroupId,
@@ -435,10 +439,7 @@ class DndEngine {
 
   #onCancel = (e?: Event) => {
     if (e instanceof PointerEvent && e.pointerId !== this.#pointerId) return;
-    if (this.#rafId) {
-      cancelAnimationFrame(this.#rafId);
-      this.#rafId = null;
-    }
+    this.#cancelFrame();
     this.#reset();
   };
 
@@ -483,38 +484,20 @@ class DndEngine {
       this.#ghostEl.remove();
       this.#ghostEl = null;
     }
-    document.body.classList.remove('cursor-grabbing');
+    document.body.classList.remove('dnd-dragging');
 
     for (const off of this.#cleanupListeners) off();
     this.#cleanupListeners = [];
   }
 
   #createGhost(src: HTMLElement) {
-    let target = src;
-    if (this.type === 'group') {
-      const groupItem = src.closest<HTMLElement>('.group-item');
-      if (groupItem) target = groupItem;
-    }
-
+    const target = this.#resolveVisualTarget(src);
     const rect = target.getBoundingClientRect();
     this.#ghostW = rect.width;
     this.#ghostH = rect.height;
     this.#ghostEl = target.cloneNode(true) as HTMLElement;
 
-    this.#ghostEl.removeAttribute('id');
-    this.#ghostEl.setAttribute('aria-hidden', 'true');
-    this.#ghostEl.removeAttribute('data-dnd-group-id');
-    this.#ghostEl.removeAttribute('data-dnd-site-id');
-    this.#ghostEl.style.anchorName = '';
-    for (const el of this.#ghostEl.querySelectorAll<HTMLElement>(
-      '[id], [data-dnd-group-id], [data-dnd-site-id], [style*="anchor-name"]'
-    )) {
-      el.removeAttribute('id');
-      el.removeAttribute('data-dnd-group-id');
-      el.removeAttribute('data-dnd-site-id');
-      el.style.anchorName = '';
-    }
-
+    sanitizeGhost(this.#ghostEl);
     this.#ghostEl.setAttribute('popover', 'manual');
 
     Object.assign(this.#ghostEl.style, {
@@ -544,11 +527,11 @@ class DndEngine {
   }
 
   setOnDrop(fn: ((payload: DndPayload) => void) | null) {
-    this.onDropCallback = fn;
+    this.#onDropCallback = fn;
   }
 
   cancel() {
-    if (this.#pointerId !== null || this.isDragging) {
+    if (this.#pointerId !== null) {
       this.#onCancel();
     }
   }
@@ -565,7 +548,6 @@ export function draggable(params: { type: 'group' | 'site'; id: string }): Attac
     if (!appState.isEditMode) return;
 
     const desktop = isDesktop.current;
-    element.style.cursor = params.type === 'group' ? 'grab' : 'move';
     element.style.userSelect = 'none';
     element.style.touchAction = desktop ? 'none' : '';
 
@@ -593,7 +575,6 @@ export function draggable(params: { type: 'group' | 'site'; id: string }): Attac
       if (!$state.eager(appState.isEditMode) || dndState.isPendingFor(element)) {
         dndState.cancel();
       }
-      element.style.cursor = '';
       element.style.touchAction = '';
       element.style.userSelect = '';
 

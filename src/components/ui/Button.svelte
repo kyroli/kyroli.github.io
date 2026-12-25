@@ -29,7 +29,7 @@ const baseStyles =
 const variants: Record<NonNullable<Props['variant']>, string> = {
   primary: 'bg-primary text-on-primary border-transparent',
   tonal: 'bg-secondary-container text-on-secondary-container border-transparent',
-  surface: 'bg-surface-container-high text-on-surface-variant border-transparent',
+  surface: 'bg-surface-container-high text-on-surface-variant border-outline-variant/45',
   'error-tonal': 'bg-error-container text-on-error-container border-transparent',
   ghost: 'bg-transparent text-on-surface-variant border-transparent',
   danger: 'bg-error text-on-error border-transparent'

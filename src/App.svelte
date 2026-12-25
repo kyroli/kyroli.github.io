@@ -15,6 +15,7 @@ import LoadingSkeleton from './components/business/LoadingSkeleton.svelte';
 import SiteGrid from './components/business/SiteGrid.svelte';
 import TooltipContainer from './components/business/TooltipContainer.svelte';
 import ConfigModal from './components/modals/ConfigModal.svelte';
+import EngineModal from './components/modals/EngineModal.svelte';
 import GroupModal from './components/modals/GroupModal.svelte';
 import SiteModal from './components/modals/SiteModal.svelte';
 import Button from './components/ui/Button.svelte';
@@ -23,6 +24,12 @@ import Modal from './components/ui/Modal.svelte';
 const SKELETON_DELAY = 200;
 
 let showSkeleton = $state(false);
+
+const toastClass = $derived(
+  appState.toast?.type === 'error'
+    ? 'bg-error text-on-error border border-error/25 shadow-level-2'
+    : 'bg-inverse-surface text-inverse-on-surface border border-outline-variant/25 shadow-level-2'
+);
 
 onMount(() => {
   sync.init();
@@ -35,77 +42,105 @@ onMount(() => {
 
   return () => clearTimeout(timer);
 });
-const toastClass = $derived(
-  appState.toast?.type === 'error'
-    ? 'bg-error text-on-error shadow-level-2'
-    : 'bg-inverse-surface text-inverse-on-surface shadow-level-2'
-);
+
+function runConfirmAction(action: () => void) {
+  appState.closeModal();
+  action();
+}
 </script>
 
 <svelte:head>
   <title>{MESSAGES.UI.APP_NAME} - {MESSAGES.UI.SUBTITLE}</title>
   <meta name="description" content={MESSAGES.UI.DESCRIPTION}>
-  <meta name="theme-color" content={appState.isDark ? '#0f0f11' : '#f4f4f5'}>
 </svelte:head>
 
 <div class="min-h-dvh w-full bg-surface text-on-surface pb-20">
-  <div
-    class={[
-      'w-full max-w-[1800px] mx-auto px-6 lg:px-12 transition-[padding] duration-300',
-      dataState.groups.length > 1 && 'xl:pl-[220px] xl:pr-12'
-    ]}
-  >
+  <div class="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-12">
     <Header />
-    <Catalog />
 
-    <main>
-      {#if dataState.isReady}
-        <div in:fade={{ duration: ANIMATION_SPEED.FADE_SLOW }}>
-          {#if !dataState.hasToken && appState.modal?.type !== 'config'}
-            <div
-              transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
-              class="flex flex-col items-center justify-center py-10 text-on-surface-variant"
-            >
-              <p class="font-medium text-sm">{MESSAGES.UI.TIP_CONFIG_GITHUB}</p>
-            </div>
-          {/if}
-          <SiteGrid />
-        </div>
-      {:else if dataState.syncError}
-        <div
-          in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
-          class="flex flex-col items-center justify-center py-20 text-error font-medium gap-4"
-        >
-          <p>{dataState.syncError}</p>
-          <Button variant="tonal" onclick={() => appState.openConfig()}>
-            {MESSAGES.UI.CHECK_CONFIG}
-          </Button>
-        </div>
-      {:else if showSkeleton && dataState.syncStatus === 'checking'}
-        <div in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}>
-          <LoadingSkeleton />
-        </div>
-      {/if}
-    </main>
+    <div
+      class={[
+        dataState.groups.length > 1 &&
+          'xl:grid xl:grid-cols-[172px_minmax(0,1fr)] xl:gap-10 xl:items-start'
+      ]}
+    >
+      <Catalog />
+
+      <main class="min-w-0">
+        {#if dataState.isReady}
+          <div in:fade={{ duration: ANIMATION_SPEED.FADE_SLOW }}>
+            {#if dataState.groups.length === 0 &&
+              !appState.isEditMode &&
+              appState.modal?.type !== 'config'}
+              <div
+                transition:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
+                class="flex flex-col items-center justify-center py-14 gap-4 text-on-surface-variant"
+              >
+                <p class="font-medium text-sm">
+                  {dataState.hasToken ? MESSAGES.UI.EMPTY_GROUPS : MESSAGES.UI.TIP_CONFIG_GITHUB}
+                </p>
+                <div class="flex items-center gap-2">
+                  <Button
+                    variant="tonal"
+                    onclick={() => {
+                      appState.toggleEditMode();
+                      appState.openGroupModal();
+                    }}
+                  >
+                    {MESSAGES.UI.NEW_GROUP}
+                  </Button>
+                  {#if !dataState.hasToken}
+                    <Button variant="surface" onclick={appState.openConfig}>
+                      {MESSAGES.MODAL.CONFIG_TITLE}
+                    </Button>
+                  {/if}
+                </div>
+              </div>
+            {/if}
+            <SiteGrid />
+          </div>
+        {:else if dataState.syncError}
+          <div
+            in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}
+            class="flex flex-col items-center justify-center py-20 text-error font-medium gap-4"
+          >
+            <p>{dataState.syncError}</p>
+            <Button variant="tonal" onclick={appState.openConfig}>
+              {MESSAGES.UI.CHECK_CONFIG}
+            </Button>
+          </div>
+        {:else if showSkeleton && dataState.syncStatus === 'checking'}
+          <div in:fade={{ duration: ANIMATION_SPEED.FADE_NORMAL }}>
+            <LoadingSkeleton />
+          </div>
+        {/if}
+      </main>
+    </div>
   </div>
 
   {#if appState.modal?.type === 'config'}
     <ConfigModal onClose={appState.closeModal} />
   {/if}
 
+  {#if appState.modal?.type === 'engines'}
+    <EngineModal onClose={appState.closeModal} />
+  {/if}
+
   {#if appState.modal?.type === 'site'}
-    {@const { groupId, siteId } = appState.modal}
+    {const { groupId, siteId } = $derived(appState.modal)}
     <SiteModal {groupId} {siteId} onClose={appState.closeModal} />
   {/if}
 
   {#if appState.modal?.type === 'group'}
-    {@const { groupId } = appState.modal}
+    {const { groupId } = $derived(appState.modal)}
     <GroupModal {groupId} onClose={appState.closeModal} />
   {/if}
 
   {#if appState.modal?.type === 'confirm'}
     {#key appState.modal}
-      {@const { msg, isDestructive, onConfirm } = appState.modal}
+      {const { msg, isDestructive, onConfirm, confirmLabel, secondaryAction } = $derived(
+        appState.modal
+      )}
       <Modal onClose={appState.closeModal} title={MESSAGES.UI.CONFIRM_ACTION}>
         <div class="space-y-5">
           <p
@@ -113,7 +148,7 @@ const toastClass = $derived(
           >
             {msg}
           </p>
-          <div class="flex justify-end gap-2 pt-2">
+          <div class="flex flex-wrap justify-end gap-2 pt-2">
             <Button
               variant="ghost"
               data-autofocus={isDestructive || undefined}
@@ -121,15 +156,19 @@ const toastClass = $derived(
             >
               {MESSAGES.UI.CANCEL}
             </Button>
+            {#if secondaryAction}
+              <Button
+                variant={secondaryAction.isDestructive ? 'error-tonal' : 'tonal'}
+                onclick={() => runConfirmAction(secondaryAction.onClick)}
+              >
+                {secondaryAction.label}
+              </Button>
+            {/if}
             <Button
               variant={isDestructive ? 'danger' : 'primary'}
-              onclick={() => {
-                const action = onConfirm;
-                appState.closeModal();
-                action();
-              }}
+              onclick={() => runConfirmAction(onConfirm)}
             >
-              {MESSAGES.UI.CONFIRM}
+              {confirmLabel ?? MESSAGES.UI.CONFIRM}
             </Button>
           </div>
         </div>

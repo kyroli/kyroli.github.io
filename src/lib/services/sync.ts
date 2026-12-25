@@ -1,7 +1,19 @@
 import { dataState } from '../core/data.svelte';
 import { MESSAGES } from '../i18n';
 import { GITHUB_ERRORS, GithubClient } from '../infra/github';
+import { sanitizeEngines } from '../search';
+import { reconcileRemoteSync, sanitizeGroups } from '../sync-state';
 import type { RemoteFile } from '../types';
+
+const PROFILE_PATH = 'profile.json';
+
+const GITHUB_ERROR_MESSAGES: Record<string, string> = {
+  [GITHUB_ERRORS.TOKEN_INVALID]: MESSAGES.ERRORS.TOKEN_INVALID,
+  [GITHUB_ERRORS.FORBIDDEN]: MESSAGES.ERRORS.PERMISSION_DENIED,
+  [GITHUB_ERRORS.NOT_FOUND]: MESSAGES.ERRORS.REPO_NOT_FOUND,
+  [GITHUB_ERRORS.CONFLICT]: MESSAGES.ERRORS.CONFLICT,
+  [GITHUB_ERRORS.VALIDATION_FAILED]: MESSAGES.ERRORS.VALIDATION_FAILED
+};
 
 class SyncService {
   #abortController: AbortController | null = null;
@@ -10,8 +22,13 @@ class SyncService {
     return new GithubClient(dataState.config);
   }
 
-  #nextSignal(): AbortSignal {
+  #abort() {
     this.#abortController?.abort();
+    this.#abortController = null;
+  }
+
+  #nextSignal(): AbortSignal {
+    this.#abort();
     this.#abortController = new AbortController();
     return this.#abortController.signal;
   }
@@ -20,10 +37,14 @@ class SyncService {
     return e instanceof DOMException && e.name === 'AbortError';
   }
 
+  disconnect() {
+    this.#abort();
+    dataState.disconnect();
+  }
+
   async init(): Promise<void> {
     if (!dataState.hasToken) {
-      this.#abortController?.abort();
-      this.#abortController = null;
+      this.#abort();
       dataState.updateSyncState('idle');
       return;
     }
@@ -32,11 +53,11 @@ class SyncService {
     dataState.updateSyncState('checking');
 
     try {
-      const remote = await this.#client.getFile('profile.json', signal);
+      const remote = await this.#client.getFile(PROFILE_PATH, signal);
 
       if (!remote) {
         dataState.updateSyncState('success');
-        if (dataState.groups.length > 0 && !dataState.isDirty) {
+        if (dataState.hasLocalData && !dataState.isDirty) {
           dataState.markDirty();
         }
         return;
@@ -46,10 +67,21 @@ class SyncService {
 
       if (isRemoteNewer) {
         const remoteContent = GithubClient.parseContent(remote.content);
-        const isFreshInstall = dataState.lastSha === '' && dataState.groups.length === 0;
+        const action = reconcileRemoteSync({
+          localData: dataState.toNavData(),
+          remoteData: {
+            groups: sanitizeGroups(remoteContent.groups),
+            engines: sanitizeEngines(remoteContent.engines)
+          },
+          isDirty: dataState.isDirty,
+          lastSha: dataState.lastSha,
+          hasLocalData: dataState.hasLocalData
+        });
 
-        if (dataState.isDirty && !isFreshInstall) {
+        if (action === 'conflict') {
           dataState.updateSyncState('conflict');
+        } else if (action === 'adopt-sha') {
+          dataState.markSynced(remote.sha);
         } else {
           dataState.replaceData(remoteContent, remote.sha);
         }
@@ -67,22 +99,23 @@ class SyncService {
     if (!dataState.isDirty || !dataState.hasToken) return;
 
     const signal = this.#nextSignal();
+    const snapshotRevision = dataState.revision;
     dataState.updateSyncState('syncing');
 
     try {
       const { sha } = await this.#client.updateFile(
-        'profile.json',
-        { groups: dataState.groups },
+        PROFILE_PATH,
+        dataState.toNavData(),
         dataState.lastSha || undefined,
         signal
       );
 
-      dataState.markSynced(sha);
+      dataState.markSynced(sha, snapshotRevision);
     } catch (e: unknown) {
       if (this.#isAborted(e)) return;
       console.error('Push failed:', e);
 
-      if (e instanceof Error && e.message === GITHUB_ERRORS.CONFLICT) {
+      if (Error.isError(e) && e.message === GITHUB_ERRORS.CONFLICT) {
         await this.init();
       } else {
         dataState.updateSyncState('error', this.#formatError(e));
@@ -93,19 +126,20 @@ class SyncService {
 
   async forcePush(): Promise<void> {
     const signal = this.#nextSignal();
+    const snapshotRevision = dataState.revision;
     dataState.updateSyncState('syncing');
     try {
-      const remote = await this.#client.getFile('profile.json', signal);
+      const remote = await this.#client.getFile(PROFILE_PATH, signal);
       const baseSha = remote ? remote.sha : undefined;
 
       const { sha } = await this.#client.updateFile(
-        'profile.json',
-        { groups: dataState.groups },
+        PROFILE_PATH,
+        dataState.toNavData(),
         baseSha,
         signal
       );
 
-      dataState.markSynced(sha);
+      dataState.markSynced(sha, snapshotRevision);
     } catch (e: unknown) {
       if (this.#isAborted(e)) return;
       dataState.updateSyncState('error', this.#formatError(e));
@@ -118,7 +152,7 @@ class SyncService {
     dataState.updateSyncState('syncing');
     let remote: RemoteFile | null;
     try {
-      remote = await this.#client.getFile('profile.json', signal);
+      remote = await this.#client.getFile(PROFILE_PATH, signal);
       if (remote) {
         dataState.replaceData(GithubClient.parseContent(remote.content), remote.sha);
         return;
@@ -139,21 +173,27 @@ class SyncService {
     } catch {
       throw new Error(MESSAGES.TOAST.CONFIG_FORMAT_ERROR);
     }
-    dataState.updateConfig({
+
+    const signal = this.#nextSignal();
+    const candidateConfig = {
       owner: parsed.owner,
       repo: parsed.repo,
       token
-    });
+    };
+
+    try {
+      await new GithubClient(candidateConfig).verifyRepository(signal);
+    } catch (e: unknown) {
+      if (this.#isAborted(e)) return;
+      throw new Error(this.#formatError(e));
+    }
+
+    dataState.updateConfig(candidateConfig);
     await this.init();
   }
 
   #formatError(e: unknown): string {
-    if (e instanceof Error) {
-      if (e.message === GITHUB_ERRORS.TOKEN_INVALID) return MESSAGES.ERRORS.TOKEN_INVALID;
-      if (e.message === GITHUB_ERRORS.NOT_FOUND) return MESSAGES.ERRORS.REPO_NOT_FOUND;
-      if (e.message === GITHUB_ERRORS.CONFLICT) return MESSAGES.ERRORS.CONFLICT;
-    }
-    return MESSAGES.ERRORS.UNKNOWN;
+    return (Error.isError(e) && GITHUB_ERROR_MESSAGES[e.message]) || MESSAGES.ERRORS.UNKNOWN;
   }
 }
 

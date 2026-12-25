@@ -10,6 +10,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
     "noEmit": true,
 
     "strict": true,
@@ -27,5 +28,5 @@
       "include": ["src/**/*"]
     }
   ],
-  "include": ["src", "src/**/*.svelte"]
+  "include": ["src", "src/**/*.svelte", "tests"]
 }

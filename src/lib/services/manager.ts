@@ -1,7 +1,18 @@
+import { parseBookmarkHtml } from '../bookmarks';
 import { dataState } from '../core/data.svelte';
 import { MESSAGES } from '../i18n';
+import { cloneDefaultEngines, resolveEngineSampleUrl } from '../search';
 import type { NavData } from '../types';
-import { normalizeHttpUrl } from '../utils';
+import { isValidHttpUrl, normalizeHttpUrl } from '../url';
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(value, max));
+}
+
+function assertHttpUrl(url: string) {
+  if (!URL.canParse(url)) throw new Error(MESSAGES.TOAST.SITE_URL_ERROR);
+  if (!isValidHttpUrl(url)) throw new Error(MESSAGES.TOAST.SITE_PROTOCOL_ERROR);
+}
 
 class DataManager {
   addGroup(name: string) {
@@ -38,8 +49,7 @@ class DataManager {
     if (srcIdx === -1 || srcIdx === targetIndex) return;
 
     const [group] = dataState.groups.splice(srcIdx, 1);
-    const clampedIdx = Math.max(0, Math.min(targetIndex, dataState.groups.length));
-    dataState.groups.splice(clampedIdx, 0, group);
+    dataState.groups.splice(clamp(targetIndex, 0, dataState.groups.length), 0, group);
     dataState.markDirty();
   }
 
@@ -52,8 +62,7 @@ class DataManager {
       if (srcIdx !== -1) {
         if (group.id === targetGroupId && srcIdx === targetIndex) return;
         const [site] = group.sites.splice(srcIdx, 1);
-        const clampedIdx = Math.max(0, Math.min(targetIndex, targetGroup.sites.length));
-        targetGroup.sites.splice(clampedIdx, 0, site);
+        targetGroup.sites.splice(clamp(targetIndex, 0, targetGroup.sites.length), 0, site);
         dataState.markDirty();
         return;
       }
@@ -65,11 +74,7 @@ class DataManager {
     const cleanUrl = normalizeHttpUrl(siteData.url);
     if (!cleanName || !cleanUrl) throw new Error(MESSAGES.TOAST.SITE_INFO_REQUIRED);
 
-    if (!URL.canParse(cleanUrl)) throw new Error(MESSAGES.TOAST.SITE_URL_ERROR);
-    const { protocol } = new URL(cleanUrl);
-    if (protocol !== 'http:' && protocol !== 'https:') {
-      throw new Error(MESSAGES.TOAST.SITE_PROTOCOL_ERROR);
-    }
+    assertHttpUrl(cleanUrl);
 
     const group = dataState.groups.find((g) => g.id === groupId);
     if (!group) throw new Error(MESSAGES.TOAST.GROUP_NOT_FOUND);
@@ -103,9 +108,56 @@ class DataManager {
     }
   }
 
+  saveEngine(engineData: { id?: string; name: string; url: string }) {
+    const cleanName = engineData.name.trim();
+    const cleanUrl = normalizeHttpUrl(engineData.url);
+    if (!cleanName || !cleanUrl) throw new Error(MESSAGES.TOAST.ENGINE_INFO_REQUIRED);
+
+    assertHttpUrl(resolveEngineSampleUrl(cleanUrl));
+
+    if (engineData.id) {
+      const target = dataState.engines.find((e) => e.id === engineData.id);
+      if (target) {
+        target.name = cleanName;
+        target.url = cleanUrl;
+        dataState.markDirty();
+      }
+    } else {
+      dataState.engines.push({
+        id: crypto.randomUUID(),
+        name: cleanName,
+        url: cleanUrl
+      });
+      dataState.markDirty();
+    }
+  }
+
+  deleteEngine(engineId: string) {
+    if (dataState.engines.length <= 1) return;
+    const idx = dataState.engines.findIndex((e) => e.id === engineId);
+    if (idx !== -1) {
+      dataState.engines.splice(idx, 1);
+      dataState.markDirty();
+    }
+  }
+
+  moveEngine(engineId: string, delta: -1 | 1) {
+    const idx = dataState.engines.findIndex((e) => e.id === engineId);
+    const targetIdx = idx + delta;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= dataState.engines.length) return;
+    const [engine] = dataState.engines.splice(idx, 1);
+    dataState.engines.splice(targetIdx, 0, engine);
+    dataState.markDirty();
+  }
+
+  resetEngines() {
+    dataState.setEngines(cloneDefaultEngines());
+  }
+
   exportData(): void {
-    const data = { groups: dataState.groups };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(dataState.toNavData(), null, 2)], {
+      type: 'application/json'
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -115,16 +167,28 @@ class DataManager {
   }
 
   async importData(file: File) {
+    const rawText = (await file.text()).trim();
+    const isHtml = /\.html?$/i.test(file.name) || rawText.startsWith('<');
+
+    if (isHtml) {
+      const groups = parseBookmarkHtml(rawText, MESSAGES.UI.IMPORTED_BOOKMARKS);
+      if (groups.length === 0) {
+        throw new Error(MESSAGES.TOAST.INVALID_BACKUP);
+      }
+      dataState.setGroups(groups);
+      return;
+    }
+
     let json: unknown;
     try {
-      json = JSON.parse(await file.text());
+      json = JSON.parse(rawText);
     } catch {
       throw new Error(MESSAGES.TOAST.IMPORT_FAIL_FORMAT);
     }
-    if (!json || typeof json !== 'object' || !Array.isArray((json as NavData).groups)) {
+    if (!json || typeof json !== 'object' || !('groups' in json) || !Array.isArray(json.groups)) {
       throw new Error(MESSAGES.TOAST.INVALID_BACKUP);
     }
-    dataState.setGroups((json as NavData).groups);
+    dataState.restoreData(json as NavData);
   }
 }
 
