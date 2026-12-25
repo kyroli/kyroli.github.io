@@ -102,8 +102,10 @@ class DataCore {
     storage.dirty = true;
   }
 
-  setGroups(newGroups: Group[]) {
-    this.groups = sanitizeGroups(newGroups);
+  appendGroups(newGroups: Group[]) {
+    const cleaned = sanitizeGroups(newGroups);
+    if (cleaned.length === 0) return;
+    this.groups.push(...cleaned);
     this.markDirty();
   }
 

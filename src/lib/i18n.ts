@@ -1,3 +1,9 @@
+function formatEnCounts(groups: number, sites: number): string {
+  const g = `${groups} ${groups === 1 ? 'group' : 'groups'}`;
+  const s = `${sites} ${sites === 1 ? 'site' : 'sites'}`;
+  return `${g} (${s})`;
+}
+
 const MESSAGES_EN = {
   UI: {
     APP_NAME: 'Kilonova',
@@ -11,6 +17,8 @@ const MESSAGES_EN = {
     SAVE_AND_SYNC: 'Save & Sync',
     OVERWRITE_CLOUD: 'Overwrite Cloud',
     USE_CLOUD: 'Use Cloud',
+    APPEND_IMPORT: 'Append',
+    OVERWRITE_RESTORE: 'Overwrite',
     CHECK_CONFIG: 'Check Config',
     CONFIRM_ACTION: 'Confirm Action',
     EMPTY_GROUPS: 'No bookmark groups yet',
@@ -49,9 +57,9 @@ const MESSAGES_EN = {
     CONFIG_PLACEHOLDER_REPO: 'username/repo',
     CONFIG_PLACEHOLDER_TOKEN: 'ghp_...',
     EXPORT_DATA: 'Export Backup',
-    IMPORT_DATA: 'Restore Backup',
+    IMPORT_DATA: 'Import Data',
     EXPORT_TITLE: 'Export data to JSON',
-    IMPORT_TITLE: 'Restore from JSON backup or browser bookmarks HTML',
+    IMPORT_TITLE: 'JSON backup (overwrites)\nBookmarks HTML (appends)',
     DISCONNECT: 'Disconnect',
     DISCONNECT_TITLE: 'Clear local GitHub credentials (keeps local bookmarks)',
 
@@ -86,6 +94,8 @@ const MESSAGES_EN = {
     FORCE_PUSH_SUCCESS: 'Cloud data overwritten',
     BACKUP_DOWNLOADED: 'Backup file downloaded',
     RESTORE_SUCCESS: 'Data restored successfully',
+    IMPORT_BOOKMARKS_SUCCESS: (groups: number, sites: number) =>
+      `Appended ${formatEnCounts(groups, sites)}`,
     CONFIG_SAVED: 'GitHub connected',
     CONFIG_DISCONNECTED: 'GitHub disconnected',
     GROUP_RENAMED: 'Group name updated',
@@ -100,6 +110,7 @@ const MESSAGES_EN = {
     SYNC_FAIL_PREFIX: 'Sync interrupted: ',
     FORCE_PUSH_FAIL: 'Force push failed, check network',
     INVALID_BACKUP: 'Invalid backup file',
+    NO_VALID_BOOKMARKS: 'No valid bookmarks found',
     IMPORT_FAIL_FORMAT: 'Import failed: incorrect format',
     UNKNOWN_ERROR: 'Unknown error occurred',
     CONFIG_INCOMPLETE: 'Incomplete configuration',
@@ -120,6 +131,8 @@ const MESSAGES_EN = {
       'Clear saved GitHub repository and access token from this browser?\nYour local bookmarks will be kept.',
     RESTORE:
       'Are you sure you want to overwrite all current data with this backup?\nThis action cannot be undone.',
+    APPEND_BOOKMARKS: (groups: number, sites: number) =>
+      `Append ${formatEnCounts(groups, sites)} to the end of your bookmarks?\nExisting bookmarks and search engines will not be overwritten.`,
     DISCARD_CHANGES: 'Discard all unsaved changes and reset?',
     DELETE_SITE: 'Remove this website shortcut?',
     DELETE_GROUP: (name: string) => `Delete group "${name}" and all its sites?`
@@ -148,6 +161,8 @@ const MESSAGES_ZH = {
     SAVE_AND_SYNC: '保存并同步',
     OVERWRITE_CLOUD: '覆盖云端',
     USE_CLOUD: '采用云端',
+    APPEND_IMPORT: '追加导入',
+    OVERWRITE_RESTORE: '覆盖恢复',
     CHECK_CONFIG: '检查配置',
     CONFIRM_ACTION: '确认操作',
     EMPTY_GROUPS: '暂无书签分组',
@@ -186,9 +201,9 @@ const MESSAGES_ZH = {
     CONFIG_PLACEHOLDER_REPO: 'username/repo',
     CONFIG_PLACEHOLDER_TOKEN: 'ghp_...',
     EXPORT_DATA: '导出备份',
-    IMPORT_DATA: '恢复备份',
+    IMPORT_DATA: '导入数据',
     EXPORT_TITLE: '将数据导出为 JSON 文件',
-    IMPORT_TITLE: '从 JSON 备份或浏览器书签 HTML 恢复数据',
+    IMPORT_TITLE: 'JSON 备份（覆盖）\n书签 HTML（追加）',
     DISCONNECT: '断开连接',
     DISCONNECT_TITLE: '清除本地 GitHub 凭证（保留本地书签数据）',
 
@@ -223,6 +238,8 @@ const MESSAGES_ZH = {
     FORCE_PUSH_SUCCESS: '已覆盖云端数据',
     BACKUP_DOWNLOADED: '备份文件已下载',
     RESTORE_SUCCESS: '数据恢复成功',
+    IMPORT_BOOKMARKS_SUCCESS: (groups: number, sites: number) =>
+      `已追加 ${groups} 个分组（${sites} 个网站）`,
     CONFIG_SAVED: 'GitHub 已连接',
     CONFIG_DISCONNECTED: '已断开 GitHub 连接',
     GROUP_RENAMED: '分组名称已更新',
@@ -237,6 +254,7 @@ const MESSAGES_ZH = {
     SYNC_FAIL_PREFIX: '同步中断：',
     FORCE_PUSH_FAIL: '强制推送失败，请检查网络',
     INVALID_BACKUP: '无效的备份文件',
+    NO_VALID_BOOKMARKS: '未找到可导入的有效书签',
     IMPORT_FAIL_FORMAT: '导入失败：格式不正确',
     UNKNOWN_ERROR: '发生未知错误',
     CONFIG_INCOMPLETE: '配置不完整',
@@ -254,6 +272,8 @@ const MESSAGES_ZH = {
     CONFLICT_FORCE: '本地数据与云端版本存在差异。\n\n请选择用本地数据覆盖云端，或采用云端版本。',
     DISCONNECT: '清除当前浏览器中保存的 GitHub 仓库与访问令牌？\n本地书签数据将被保留。',
     RESTORE: '确定要用此备份覆盖当前所有数据吗？\n此操作无法撤销。',
+    APPEND_BOOKMARKS: (groups: number, sites: number) =>
+      `将追加 ${groups} 个分组（共 ${sites} 个网站）到现有列表末尾。\n已有书签与搜索引擎不会被覆盖。`,
     DISCARD_CHANGES: '放弃所有未保存的更改并重置？',
     DELETE_SITE: '移除此网站快捷方式？',
     DELETE_GROUP: (name: string) => `删除分组 "${name}" 及其所有网站？`

@@ -83,26 +83,42 @@ function handleExport() {
   }
 }
 
-function handleFileImport(e: Event & { currentTarget: HTMLInputElement }) {
+async function handleFileImport(e: Event & { currentTarget: HTMLInputElement }) {
   const input = e.currentTarget;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
 
-  if (input.files?.[0]) {
-    const file = input.files[0];
+  globalError = '';
+  try {
+    const plan = await manager.prepareImport(file);
+
+    if (plan.kind === 'html') {
+      appState.openConfirm({
+        msg: MESSAGES.CONFIRM.APPEND_BOOKMARKS(plan.groupCount, plan.siteCount),
+        confirmLabel: MESSAGES.UI.APPEND_IMPORT,
+        onConfirm: () => {
+          plan.apply();
+          appState.showToast(
+            MESSAGES.TOAST.IMPORT_BOOKMARKS_SUCCESS(plan.groupCount, plan.siteCount),
+            'success'
+          );
+        }
+      });
+      return;
+    }
 
     appState.openConfirm({
       msg: MESSAGES.CONFIRM.RESTORE,
-      onConfirm: async () => {
-        try {
-          await manager.importData(file);
-          appState.showToast(MESSAGES.TOAST.RESTORE_SUCCESS, 'success');
-        } catch (err: unknown) {
-          const message = Error.isError(err) ? err.message : MESSAGES.TOAST.IMPORT_FAIL_FORMAT;
-          appState.showToast(message, 'error');
-        }
+      confirmLabel: MESSAGES.UI.OVERWRITE_RESTORE,
+      onConfirm: () => {
+        plan.apply();
+        appState.showToast(MESSAGES.TOAST.RESTORE_SUCCESS, 'success');
       },
       isDestructive: true
     });
-    input.value = '';
+  } catch (err: unknown) {
+    globalError = Error.isError(err) ? err.message : MESSAGES.TOAST.IMPORT_FAIL_FORMAT;
   }
 }
 

@@ -177,6 +177,7 @@ function keepToastOnTop(node: HTMLElement) {
             {/if}
             <Button
               variant={isDestructive ? 'danger' : 'primary'}
+              data-autofocus={!isDestructive || undefined}
               onclick={() => runConfirmAction(onConfirm)}
             >
               {confirmLabel ?? MESSAGES.UI.CONFIRM}

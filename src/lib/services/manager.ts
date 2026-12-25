@@ -166,17 +166,21 @@ class DataManager {
     URL.revokeObjectURL(url);
   }
 
-  async importData(file: File) {
+  async prepareImport(file: File) {
     const rawText = (await file.text()).trim();
     const isHtml = /\.html?$/i.test(file.name) || rawText.startsWith('<');
 
     if (isHtml) {
       const groups = parseBookmarkHtml(rawText, MESSAGES.UI.IMPORTED_BOOKMARKS);
       if (groups.length === 0) {
-        throw new Error(MESSAGES.TOAST.INVALID_BACKUP);
+        throw new Error(MESSAGES.TOAST.NO_VALID_BOOKMARKS);
       }
-      dataState.setGroups(groups);
-      return;
+      return {
+        kind: 'html' as const,
+        groupCount: groups.length,
+        siteCount: groups.reduce((sum, g) => sum + g.sites.length, 0),
+        apply: () => dataState.appendGroups(groups)
+      };
     }
 
     let json: unknown;
@@ -188,7 +192,10 @@ class DataManager {
     if (!json || typeof json !== 'object' || !('groups' in json) || !Array.isArray(json.groups)) {
       throw new Error(MESSAGES.TOAST.INVALID_BACKUP);
     }
-    dataState.restoreData(json as NavData);
+    return {
+      kind: 'json' as const,
+      apply: () => dataState.restoreData(json as NavData)
+    };
   }
 }
 

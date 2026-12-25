@@ -28,7 +28,7 @@ import { promoteToTopLayer } from '$lib/utils';
       style:position-anchor={anchorName}
     >
       <div
-        class="px-3 py-1.5 min-h-6 bg-inverse-surface text-inverse-on-surface text-xs rounded-lg font-medium tracking-wide shadow-level-2 max-w-[200px] text-center text-balance leading-relaxed"
+        class="px-3 py-1.5 min-h-6 bg-inverse-surface text-inverse-on-surface text-xs rounded-lg font-medium tracking-wide shadow-level-2 max-w-[200px] text-center text-balance whitespace-pre-line leading-relaxed"
       >
         {msg}
       </div>
